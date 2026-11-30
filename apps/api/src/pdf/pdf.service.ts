@@ -8,6 +8,8 @@ import type {
 } from 'pdfmake/interfaces.js';
 import { FilesService } from '../files/files.service';
 import { INSTALL_WRENCH_PNG } from './install-wrench';
+import { BRAND_ICONO_SVG, BRAND_NOMBRE_SVG } from './brand-logos';
+import sharp from 'sharp';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const pdfMake = require('pdfmake') as {
@@ -23,12 +25,94 @@ const pdfMake = require('pdfmake') as {
   };
 };
 
+/**
+ * Variante del header del PDF.
+ *
+ * El header se invierte según el tema de la web desde la que se descargó:
+ * - tema oscuro -> franja negra con texto claro (diseño original)
+ * - tema claro  -> fondo blanco con texto oscuro y el logo en negro
+ *
+ * El resto del documento (cuerpo, tabla, importes) es igual en ambos casos.
+ */
 @Injectable()
 export class PdfService {
   private readonly logger = new Logger(PdfService.name);
 
   constructor(private readonly files: FilesService) {
     this.initFonts();
+  }
+
+  private brandCache: {
+    whiteLockup: string;
+    darkLockup: string;
+  } | null = null;
+
+  /**
+   * Rasteriza los logos de marca (SVG) a PNG data-uri listos para pdfmake.
+   *
+   * El ícono y el wordmark se componen en una sola imagen ("lockup") para
+   * garantizar un espaciado consistente entre ambos, igual que en la web.
+   */
+  private async brandAssets(): Promise<{
+    whiteLockup: string;
+    darkLockup: string;
+  }> {
+    if (this.brandCache) return this.brandCache;
+
+    const alto = 240;
+    const gap = 260;
+
+    const buildLockup = async (color: string): Promise<string> => {
+      // .trim() quita el padding transparente del viewBox para que el
+      // espaciado entre ícono y wordmark sea uniforme.
+      const nombre = await sharp(
+        Buffer.from(BRAND_NOMBRE_SVG.replace(/currentColor/g, color)),
+        { density: 400 },
+      )
+        .trim()
+        .resize({ height: alto })
+        .png()
+        .toBuffer();
+      const icono = await sharp(
+        Buffer.from(BRAND_ICONO_SVG.replace(/currentColor/g, color)),
+        { density: 400 },
+      )
+        .trim()
+        .resize({ height: alto })
+        .png()
+        .toBuffer();
+
+      const nMeta = await sharp(nombre).metadata();
+      const iMeta = await sharp(icono).metadata();
+      const wNombre = nMeta.width ?? alto * 6;
+      const wIcono = iMeta.width ?? alto;
+      const width = wIcono + gap + wNombre;
+
+      const composed = await sharp({
+        create: {
+          width,
+          height: alto,
+          channels: 4,
+          background: { r: 0, g: 0, b: 0, alpha: 0 },
+        },
+      })
+        .composite([
+          { input: icono, left: 0, top: 0 },
+          { input: nombre, left: wIcono + gap, top: 0 },
+        ])
+        .png()
+        .toBuffer();
+
+      return `data:image/png;base64,${composed.toString('base64')}`;
+    };
+
+    const [whiteLockup, darkLockup] = await Promise.all([
+      buildLockup('#ffffff'),
+      buildLockup('#111111'),
+    ]);
+
+    this.brandCache = { whiteLockup, darkLockup };
+    return this.brandCache;
   }
 
   private initFonts() {
@@ -57,6 +141,10 @@ export class PdfService {
   async generateQuotePdf(
     quote: {
       number: string;
+      /** Folio secuencial por tienda (100000, 100001, ...). */
+      followNumber?: number | null;
+      /** Código corto alfanumérico que ve el cliente (ej: "xcvg45"). */
+      code?: string | null;
       clientId: string | null;
       clientName: string;
       createdBy: string | null;
@@ -80,6 +168,8 @@ export class PdfService {
       label?: string;
       footerNote?: string;
       showExpiry?: boolean;
+      /** Tema de la web: "dark" (franja negra) o "light" (header claro). */
+      theme?: "light" | "dark";
     },
   ): Promise<Buffer> {
     const storeName = process.env.STORE_NAME ?? 'SEGTECAM';
@@ -94,13 +184,43 @@ export class PdfService {
       (i) => i.sku === 'SERVICIO' || i.name.toLowerCase().includes('instalaci'),
     );
 
-    const displayedNumber = `N° ${Math.floor(100000 + Math.random() * 900000)}`;
+    // Código corto y estable que el cliente puede dictar (ej: "xcvg45").
+    // Antes se generaba un número aleatorio en cada render, lo que hacía que
+    // el "N° del PDF" cambiara cada vez y no se pudiera referenciar.
+    const displayedCode = quote.code ?? quote.followNumber ?? quote.number;
 
     const accent = '#141414';
     const ink = '#111111';
     const inkSoft = '#555555';
     const labelGray = '#8f8f8f';
     const hairline = '#e4e4e4';
+
+    // Paleta del header según el tema de la web (solo cambia el header).
+    const useDarkHeader = (opts?.theme ?? "dark") === "dark";
+    const palette = useDarkHeader
+      ? {
+          bg: "#141414",
+          text: "#ffffff",
+          muted: "#a5a5a5",
+          faint: "#8f8f8f",
+          rule: "#141414",
+          logo: "light" as const,
+        }
+      : {
+          bg: "#ffffff",
+          text: "#111111",
+          muted: "#555555",
+          faint: "#8f8f8f",
+          rule: "#111111",
+          logo: "dark" as const,
+        };
+
+    const brand = await this.brandAssets();
+    // Si el nombre configurado es SEGTECAM se usa el logo real (ícono + wordmark),
+    // para cualquier otro nombre de tienda se mantiene el texto.
+    const useBrandLogo = storeName.trim().toUpperCase() === 'SEGTECAM';
+    const brandLogo =
+      palette.logo === 'light' ? brand.whiteLockup : brand.darkLockup;
 
     const headerContent: Content[] = [
       {
@@ -109,27 +229,34 @@ export class PdfService {
           body: [
             [
               {
-                text: [
+                stack: [
+                  useBrandLogo
+                    ? {
+                        image: brandLogo,
+                        width: 118,
+                      }
+                    : {
+                        text: storeName.toUpperCase(),
+                        fontSize: 17,
+                        bold: true,
+                        color: palette.text,
+                        characterSpacing: 4,
+                      },
                   {
-                    text: storeName.toUpperCase(),
-                    fontSize: 17,
-                    bold: true,
-                    color: '#ffffff',
-                    characterSpacing: 4,
-                  },
-                  {
-                    text: '\n' + storeSubtitle.toUpperCase(),
+                    text: storeSubtitle.toUpperCase(),
                     fontSize: 8,
-                    color: '#a5a5a5',
+                    color: palette.muted,
                     characterSpacing: 2,
+                    margin: [0, 6, 0, 0] as [number, number, number, number],
                   },
                   ...(storePhone
                     ? [
                         {
-                          text: '\nTEL. ' + storePhone.toUpperCase(),
+                          text: 'TEL. ' + storePhone.toUpperCase(),
                           fontSize: 7.5,
-                          color: '#8f8f8f',
+                          color: palette.faint,
                           characterSpacing: 1.5,
+                          margin: [0, 3, 0, 0] as [number, number, number, number],
                         },
                       ]
                     : []),
@@ -142,20 +269,15 @@ export class PdfService {
                     text: opts?.label ?? 'COTIZACIÓN',
                     fontSize: 12,
                     bold: true,
-                    color: '#ffffff',
+                    color: palette.text,
                     characterSpacing: 3,
                     alignment: 'right',
                   },
                   {
-                    text: '\n' + displayedNumber,
-                    fontSize: 9,
-                    color: '#b9b9b9',
-                    alignment: 'right',
-                  },
-                  {
-                    text: '\n' + this.formatDate(quote.createdAt),
-                    fontSize: 7.5,
-                    color: '#8f8f8f',
+                    text: '\nCode : ' + displayedCode,
+                    fontSize: 8,
+                    color: palette.muted,
+                    characterSpacing: 2,
                     alignment: 'right',
                   },
                 ],
@@ -165,12 +287,15 @@ export class PdfService {
           ],
         },
         layout: {
-          fillColor: () => accent,
+          fillColor: () => palette.bg,
           paddingLeft: () => 20,
           paddingRight: () => 20,
           paddingTop: () => 16,
           paddingBottom: () => 16,
-          hLineWidth: () => 0,
+          // Con header claro se necesita una línea que lo separe del cuerpo.
+          hLineWidth: (i: number, node: any) =>
+            !useDarkHeader && i === node.table.body.length ? 1 : 0,
+          hLineColor: () => palette.rule,
           vLineWidth: () => 0,
         },
         margin: [0, 0, 0, 18] as [number, number, number, number],
@@ -238,82 +363,23 @@ export class PdfService {
       ]);
     }
 
-    const showExpiry = opts?.showExpiry !== false;
-
-    if (showExpiry && quote.expiresAt) {
-      infoRows.push([
-        {
-          text: [
+    // Los bloques de EMISIÓN / VÁLIDA HASTA se eliminaron por pedido: el
+    // bloque de información solo conserva CLIENTE y SERVICIO.
+    const infoContent: Content[] =
+      infoRows.length > 0
+        ? [
             {
-              text: 'EMISIÓN   ',
-              fontSize: 7.5,
-              bold: true,
-              color: labelGray,
-              characterSpacing: 2,
+              table: {
+                widths: ['*', 'auto'],
+                body: infoRows,
+              },
+              layout: 'noBorders',
+              margin: [0, 0, 0, 14] as [number, number, number, number],
             },
-            {
-              text: this.formatDate(quote.createdAt),
-              fontSize: 9.5,
-              color: ink,
-            },
-          ],
-          alignment: 'left',
-        },
-        {
-          text: [
-            {
-              text: 'VÁLIDA HASTA   ',
-              fontSize: 7.5,
-              bold: true,
-              color: labelGray,
-              characterSpacing: 2,
-            },
-            {
-              text: this.formatDate(quote.expiresAt),
-              fontSize: 9.5,
-              color: ink,
-            },
-          ],
-          alignment: 'right',
-        },
-      ]);
-    } else {
-      infoRows.push([
-        {
-          text: [
-            {
-              text: 'EMISIÓN   ',
-              fontSize: 7.5,
-              bold: true,
-              color: labelGray,
-              characterSpacing: 2,
-            },
-            {
-              text: this.formatDate(quote.createdAt),
-              fontSize: 9.5,
-              color: ink,
-            },
-          ],
-          colSpan: 2,
-          alignment: 'left',
-        },
-        {},
-      ]);
-    }
-
-    const infoContent: Content[] = [
-      {
-        table: {
-          widths: ['*', 'auto'],
-          body: infoRows,
-        },
-        layout: 'noBorders',
-        margin: [0, 0, 0, 14] as [number, number, number, number],
-      },
-    ];
+          ]
+        : [];
 
     const headerRow: TableCell[] = [
-      { text: '#', style: 'tableHeader', alignment: 'center' },
       { text: 'IMAGEN', style: 'tableHeader', alignment: 'center' },
       { text: 'PRODUCTO', style: 'tableHeader' },
       { text: 'SKU', style: 'tableHeader' },
@@ -323,7 +389,7 @@ export class PdfService {
     ];
 
     const bodyRows: TableCell[][] = [headerRow];
-    quote.items.forEach((item, idx) => {
+    quote.items.forEach((item) => {
       const isInstall =
         item.sku === 'SERVICIO' ||
         item.name.toLowerCase().includes('instalaci');
@@ -341,12 +407,6 @@ export class PdfService {
             }
           : { text: '', alignment: 'center' };
       bodyRows.push([
-        {
-          text: String(idx + 1),
-          alignment: 'center',
-          fontSize: 8.5,
-          color: isInstall ? inkSoft : ink,
-        },
         imageCell,
         {
           text: item.name,
@@ -375,7 +435,7 @@ export class PdfService {
       {
         table: {
           headerRows: 1,
-          widths: [22, 46, '*', 60, 30, 64, 66],
+          widths: [46, '*', 60, 30, 64, 66],
           body: bodyRows,
         },
         layout: {
@@ -429,53 +489,19 @@ export class PdfService {
         ],
       },
       { text: '', margin: [0, 12, 0, 0] as [number, number, number, number] },
-      {
-        canvas: [
-          {
-            type: 'line',
-            x1: 0,
-            y1: 0,
-            x2: 515,
-            y2: 0,
-            lineWidth: 0.5,
-            lineColor: '#dddddd',
-          },
-        ],
-      },
-      {
-        text:
-          opts?.footerNote ??
-          `Esta cotización es válida por ${quote.validDays} días a partir de la fecha de emisión.`,
-        fontSize: 8,
-        color: '#9c9c9c',
-        alignment: 'center',
-        margin: [0, 8, 0, 0] as [number, number, number, number],
-      },
-      {
-        table: {
-          widths: ['*'],
-          body: [
-            [
-              {
-                text: storeName.toUpperCase(),
-                alignment: 'center',
-                fontSize: 9,
-                bold: true,
-                color: '#ffffff',
-                characterSpacing: 4,
-              },
-            ],
-          ],
-        },
-        layout: {
-          fillColor: () => accent,
-          paddingTop: () => 10,
-          paddingBottom: () => 10,
-          hLineWidth: () => 0,
-          vLineWidth: () => 0,
-        },
-        margin: [0, 10, 0, 0] as [number, number, number, number],
-      },
+      // Nota al pie opcional (solo ventas). La nota de validez de la
+      // cotización y la línea divisoria se eliminaron por pedido.
+      ...(opts?.footerNote
+        ? [
+            {
+              text: opts.footerNote,
+              fontSize: 8,
+              color: '#9c9c9c',
+              alignment: 'center' as const,
+              margin: [0, 8, 0, 0] as [number, number, number, number],
+            },
+          ]
+        : []),
     ];
 
     const docDefinition: TDocumentDefinitions = {
@@ -504,6 +530,10 @@ export class PdfService {
 
   async generateSalePdf(sale: {
     number: string;
+    /** Folio secuencial por tienda (100000, 100001, ...). */
+    followNumber?: number | null;
+    /** Código corto alfanumérico que ve el cliente (ej: "xcvg45"). */
+    code?: string | null;
     clientId: string | null;
     clientName: string;
     createdBy: string | null;
@@ -520,7 +550,7 @@ export class PdfService {
     discount: number;
     total: number;
     createdAt: Date;
-  }): Promise<Buffer> {
+  }, theme?: "light" | "dark"): Promise<Buffer> {
     return this.generateQuotePdf(
       {
         ...sale,
@@ -532,8 +562,97 @@ export class PdfService {
         showExpiry: false,
         footerNote:
           '¡Gracias por su compra! Esta es su constancia de venta realizada.',
+        ...(theme ? { theme } : {}),
       },
     );
+  }
+
+  /**
+   * Convierte un PDF (buffer) a una imagen PNG/JPEG.
+   * Si el PDF tiene varias páginas, se apilan verticalmente en una sola imagen.
+   */
+  async pdfToImage(
+    pdfBuffer: Buffer,
+    opts?: {
+      format?: 'png' | 'jpeg';
+      scale?: number;
+      maxWidth?: number;
+    },
+  ): Promise<{ buffer: Buffer; contentType: string; pages: number }> {
+    const format = opts?.format ?? 'jpeg';
+    const scale = Math.min(Math.max(opts?.scale ?? 2, 0.5), 4);
+    const maxWidth = opts?.maxWidth ?? 1654; // ~A4 a 200 DPI
+
+    // pdf-to-img es ESM puro: se carga de forma dinámica
+    const { pdf } = (await import('pdf-to-img')) as {
+      pdf: (
+        input: Buffer,
+        options?: Record<string, unknown>,
+      ) => Promise<AsyncIterable<Buffer> & { length: number }>;
+    };
+
+    const pages: Buffer[] = [];
+    const doc = await pdf(pdfBuffer, { scale });
+    for await (const page of doc) {
+      pages.push(page);
+    }
+
+    if (pages.length === 0) {
+      throw new Error('El PDF no contiene páginas');
+    }
+
+    const buffers = await Promise.all(
+      pages.map((p) =>
+        sharp(p)
+          .resize({ width: maxWidth, withoutEnlargement: true })
+          .toBuffer(),
+      ),
+    );
+
+    const meta = await sharp(buffers[0]).metadata();
+    const width = meta.width ?? maxWidth;
+    const gap = 20;
+    const heights: number[] = [];
+    for (const b of buffers) {
+      const m = await sharp(b).metadata();
+      heights.push(m.height ?? 0);
+    }
+    const height = heights.reduce((a, b) => a + b, 0) + gap * (buffers.length - 1);
+
+    const composited = buffers.length === 1 ? buffers[0] : await sharp({
+      create: {
+        width,
+        height,
+        channels: 3,
+        background: { r: 255, g: 255, b: 255 },
+      },
+    })
+      .composite(
+        buffers.map((b, i) => ({
+          input: b,
+          top: heights.slice(0, i).reduce((a, c) => a + c, 0) + gap * i,
+          left: 0,
+        })),
+      )
+      .png()
+      .toBuffer();
+
+    if (format === 'png') {
+      return {
+        buffer: await sharp(composited).png().toBuffer(),
+        contentType: 'image/png',
+        pages: buffers.length,
+      };
+    }
+
+    return {
+      buffer: await sharp(composited)
+        .flatten({ background: { r: 255, g: 255, b: 255 } })
+        .jpeg({ quality: 90 })
+        .toBuffer(),
+      contentType: 'image/jpeg',
+      pages: buffers.length,
+    };
   }
 
   async uploadQuotePdf(
@@ -557,10 +676,13 @@ export class PdfService {
   }
 
   private formatMoney(value: number): string {
+    // Sin centavos cuando el importe es entero (Bs 200 en vez de Bs 200,00),
+    // pero mostrando siempre los centavos cuando sí los hay (Bs 30,50).
     return new Intl.NumberFormat('es-BO', {
       style: 'currency',
       currency: 'BOB',
-      minimumFractionDigits: 2,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(value);
   }
 

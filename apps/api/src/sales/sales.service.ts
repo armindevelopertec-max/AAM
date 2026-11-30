@@ -9,6 +9,7 @@ import { VentaService } from '../venta/venta.service';
 import { PdfService } from '../pdf/pdf.service';
 import { FilesService } from '../files/files.service';
 import { CreateSaleDto } from './dto/create-sale.dto';
+import { generateDocumentCode } from '../common/document-code';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const sharp = require('sharp');
@@ -129,6 +130,17 @@ export class SalesService {
       );
     }
 
+    // Código corto para el cliente. Se reintenta por si acaso colisiona.
+    let code = generateDocumentCode();
+    for (let i = 0; i < 5; i++) {
+      const exists = await this.prisma.sale.findFirst({
+        where: { storeId, code },
+        select: { id: true },
+      });
+      if (!exists) break;
+      code = generateDocumentCode();
+    }
+
     return this.prisma.$transaction(async (tx) => {
       const seq = await tx.sequence.upsert({
         where: { storeId_name: { storeId, name: 'sale' } },
@@ -148,6 +160,7 @@ export class SalesService {
           storeId,
           number,
           followNumber: folioSeq.value,
+          code,
           clientId: createSaleDto.clientId ?? null,
           createdBy: createdByName ?? null,
           subtotal,
@@ -167,19 +180,12 @@ export class SalesService {
     const page = opts?.page;
     const limit = opts?.limit;
 
-    if (page == null || limit == null) {
-      return this.prisma.sale.findMany({
-        where: { storeId },
-        orderBy: { id: 'desc' },
-        include: { items: true },
-      });
-    }
-
     const search = opts?.search?.trim();
     const where: Prisma.SaleWhereInput = { storeId };
     if (search) {
       const folioNum = /^\d+$/.test(search) ? Number(search) : null;
       const ors: Prisma.SaleWhereInput[] = [
+        { code: { contains: search, mode: 'insensitive' } },
         { number: { contains: search, mode: 'insensitive' } },
         ...(folioNum != null ? [{ followNumber: folioNum }] : []),
       ];
@@ -193,6 +199,14 @@ export class SalesService {
         ors.push({ clientId: { in: clientIds } });
       }
       where.OR = ors;
+    }
+
+    if (page == null || limit == null) {
+      return this.prisma.sale.findMany({
+        where,
+        orderBy: { id: 'desc' },
+        include: { items: true },
+      });
     }
 
     const [total, sales] = await Promise.all([
@@ -226,7 +240,7 @@ export class SalesService {
     return sale;
   }
 
-  async generatePdf(id: string, storeId: string) {
+  async generatePdf(id: string, storeId: string, theme?: "light" | "dark") {
     const sale = await this.findOne(id, storeId);
 
     let clientName = 'Cliente general';
@@ -275,6 +289,8 @@ export class SalesService {
 
     const pdfBuffer = await this.pdf.generateSalePdf({
       number: sale.number,
+      followNumber: sale.followNumber,
+      code: sale.code,
       clientId: sale.clientId,
       clientName,
       createdBy: sale.createdBy,
@@ -292,7 +308,7 @@ export class SalesService {
       discount: sale.discount,
       total: sale.total,
       createdAt: sale.createdAt,
-    });
+    }, theme);
 
     const key = `pdfs/sales/${sale.number}.pdf`;
     await this.files.uploadObject(key, pdfBuffer, 'application/pdf');
@@ -307,6 +323,18 @@ export class SalesService {
     const sale = await this.findOne(id, storeId);
     const key = `pdfs/sales/${sale.number}.pdf`;
     return this.pdf.getQuotePdfBuffer(key);
+  }
+
+  async getSaleImage(
+    id: string,
+    storeId: string,
+    format: 'png' | 'jpeg' = 'jpeg',
+    theme?: 'light' | 'dark',
+  ): Promise<{ buffer: Buffer; contentType: string; number: string }> {
+    const sale = await this.findOne(id, storeId);
+    const { buffer } = await this.getSalePdf(id, storeId);
+    const image = await this.pdf.pdfToImage(buffer, { format });
+    return { ...image, number: sale.number };
   }
 
   private precioVentaDe(d: {
@@ -394,7 +422,7 @@ export class SalesService {
 
     return `<?xml version="1.0" encoding="UTF-8"?>
 <sale>
-  <number>${this.escapeXml(sale.number)}</number>
+  <code>${this.escapeXml(sale.code ?? String(sale.followNumber ?? sale.number))}</code>
   <clientName>${this.escapeXml(clientName)}</clientName>
   <createdBy>${this.escapeXml(sale.createdBy ?? '')}</createdBy>
   <createdAt>${sale.createdAt.toISOString()}</createdAt>

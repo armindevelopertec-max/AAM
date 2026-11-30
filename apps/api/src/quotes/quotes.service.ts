@@ -11,6 +11,7 @@ import { FilesService } from '../files/files.service';
 import { VentaService } from '../venta/venta.service';
 import { CreateQuoteDto } from './dto/create-quote.dto';
 import { PENDING_STATUSES } from './quote-statuses';
+import { generateDocumentCode } from '../common/document-code';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const sharp = require('sharp');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -149,11 +150,23 @@ export class QuotesService {
     const expiresAt = new Date(createdAt);
     expiresAt.setDate(expiresAt.getDate() + validDays);
 
+    // Código corto para el cliente. Se reintenta por si acaso colisiona.
+    let code = generateDocumentCode();
+    for (let i = 0; i < 5; i++) {
+      const exists = await this.prisma.quote.findFirst({
+        where: { storeId, code },
+        select: { id: true },
+      });
+      if (!exists) break;
+      code = generateDocumentCode();
+    }
+
     const quote = await this.prisma.quote.create({
       data: {
         storeId,
         number,
         followNumber,
+        code,
         clientId: createQuoteDto.clientId ?? null,
         clientName,
         createdBy: createdByName ?? null,
@@ -177,24 +190,25 @@ export class QuotesService {
     const page = opts?.page;
     const limit = opts?.limit;
 
-    if (page == null || limit == null) {
-      const quotes = await this.prisma.quote.findMany({
-        where: { storeId },
-        orderBy: { id: 'desc' },
-        include: { items: true },
-      });
-      return quotes.map((quote) => this.withEffectiveStatus(quote));
-    }
-
     const search = opts?.search?.trim();
     const where: Prisma.QuoteWhereInput = { storeId };
     if (search) {
       const folioNum = /^\d+$/.test(search) ? Number(search) : null;
       where.OR = [
+        { code: { contains: search, mode: 'insensitive' } },
         { number: { contains: search, mode: 'insensitive' } },
         { clientName: { contains: search, mode: 'insensitive' } },
         ...(folioNum != null ? [{ followNumber: folioNum }] : []),
       ];
+    }
+
+    if (page == null || limit == null) {
+      const quotes = await this.prisma.quote.findMany({
+        where,
+        orderBy: { id: 'desc' },
+        include: { items: true },
+      });
+      return quotes.map((quote) => this.withEffectiveStatus(quote));
     }
 
     const [total, quotes] = await Promise.all([
@@ -276,7 +290,7 @@ export class QuotesService {
     return { sale, quote: this.withEffectiveStatus(updatedQuote) };
   }
 
-  async generatePdf(id: string, storeId: string) {
+  async generatePdf(id: string, storeId: string, theme?: "light" | "dark") {
     const quote = await this.findOne(id, storeId);
 
     const imageDataCaches = new Map<string, string | null>();
@@ -317,6 +331,8 @@ export class QuotesService {
 
     const pdfBuffer = await this.pdfService.generateQuotePdf({
       number: quote.number,
+      followNumber: quote.followNumber,
+      code: quote.code,
       clientId: quote.clientId,
       clientName: quote.clientName,
       createdBy: quote.createdBy,
@@ -336,7 +352,7 @@ export class QuotesService {
       validDays: quote.validDays,
       expiresAt: quote.expiresAt,
       createdAt: quote.createdAt,
-    });
+    }, theme ? { theme } : undefined);
 
     const key = await this.pdfService.uploadQuotePdf(quote.number, pdfBuffer);
 
@@ -350,6 +366,18 @@ export class QuotesService {
     const quote = await this.findOne(id, storeId);
     const key = `pdfs/quotes/${quote.number}.pdf`;
     return this.pdfService.getQuotePdfBuffer(key);
+  }
+
+  async getQuoteImage(
+    id: string,
+    storeId: string,
+    format: 'png' | 'jpeg' = 'jpeg',
+    theme?: 'light' | 'dark',
+  ): Promise<{ buffer: Buffer; contentType: string; number: string }> {
+    const quote = await this.findOne(id, storeId);
+    const { buffer } = await this.getQuotePdf(id, storeId);
+    const image = await this.pdfService.pdfToImage(buffer, { format });
+    return { ...image, number: quote.number };
   }
 
   private withEffectiveStatus<
@@ -387,14 +415,24 @@ export class QuotesService {
 
   async generateExcel(id: string, storeId: string): Promise<Buffer> {
     const quote = await this.findOne(id, storeId);
-    const data: any[] = quote.items.map((item, index) => ({
-      '#': index + 1,
-      'SKU': item.sku,
-      'Producto': item.name,
-      'Cantidad': item.quantity,
-      'P. Unitario': item.unitPrice,
-      'Subtotal': item.subtotal,
-    }));
+    const data: any[] = [
+      {
+        '#': '',
+        'SKU': 'Cotización N°',
+        'Producto': quote.code ?? String(quote.followNumber ?? quote.number),
+        'Cantidad': '',
+        'P. Unitario': 'Cliente:',
+        'Subtotal': quote.clientName,
+      },
+      ...quote.items.map((item, index) => ({
+        '#': index + 1,
+        'SKU': item.sku,
+        'Producto': item.name,
+        'Cantidad': item.quantity,
+        'P. Unitario': item.unitPrice,
+        'Subtotal': item.subtotal,
+      })),
+    ];
 
     data.push({ '#': '', 'SKU': '', 'Producto': '', 'Cantidad': '', 'P. Unitario': 'Subtotal:', 'Subtotal': quote.subtotal });
     if (quote.discount > 0) {
@@ -406,7 +444,7 @@ export class QuotesService {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Cotizacion');
     ws['!cols'] = [
-      { wch: 5 }, { wch: 15 }, { wch: 40 }, { wch: 10 },
+      { wch: 5 }, { wch: 18 }, { wch: 40 }, { wch: 10 },
       { wch: 15 }, { wch: 15 },
     ];
     const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
@@ -433,7 +471,7 @@ export class QuotesService {
 
     return `<?xml version="1.0" encoding="UTF-8"?>
 <quote>
-  <number>${this.escapeXml(quote.number)}</number>
+  <code>${this.escapeXml(quote.code ?? String(quote.followNumber ?? quote.number))}</code>
   <clientName>${this.escapeXml(quote.clientName)}</clientName>
   <createdBy>${this.escapeXml(quote.createdBy ?? '')}</createdBy>
   <createdAt>${quote.createdAt.toISOString()}</createdAt>

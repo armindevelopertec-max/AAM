@@ -2,14 +2,26 @@
 
 import Link from "next/link";
 import { useTheme } from "../../components/ThemeProvider";
+import { LogoLockup } from "../../components/BrandLogo";
 import { useEffect, useState } from "react";
 
 export default function PublicNavbar() {
   const { preference, cycle } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  // Cierra el menú móvil al cambiar de tamaño (vuelve a desktop).
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const onChange = () => {
+      if (mq.matches) setOpen(false);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, []);
 
   const labels: Record<string, string> = {
@@ -18,11 +30,17 @@ export default function PublicNavbar() {
     system: "Automático",
   };
 
+  const close = () => setOpen(false);
+
   return (
     <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/80">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-3">
-        <Link href="/" className="text-xl font-bold" onClick={() => setMounted(true)}>
-          SEGTECAM
+        <Link
+          href="/"
+          className="text-xl font-bold text-neutral-900 dark:text-white"
+          onClick={() => setMounted(true)}
+        >
+          <LogoLockup />
         </Link>
         <div className="hidden items-center gap-4 md:flex">
           <Link
@@ -34,17 +52,59 @@ export default function PublicNavbar() {
           <ThemeToggle mounted={mounted} preference={preference} cycle={cycle} labels={labels} />
         </div>
         <button
-          className="md:hidden"
-          onClick={() => {}}
-          aria-label="Menú"
+          className="rounded-md p-1.5 text-neutral-700 transition hover:bg-neutral-100 md:hidden dark:text-neutral-200 dark:hover:bg-neutral-800"
+          onClick={() => setOpen((v) => !v)}
+          aria-label={open ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={open}
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <line x1="4" y1="6" x2="20" y2="6" />
-            <line x1="4" y1="12" x2="20" y2="12" />
-            <line x1="4" y1="18" x2="20" y2="18" />
+            {open ? (
+              <>
+                <line x1="6" y1="6" x2="18" y2="18" />
+                <line x1="18" y1="6" x2="6" y2="18" />
+              </>
+            ) : (
+              <>
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+              </>
+            )}
           </svg>
         </button>
       </nav>
+
+      {/* Menú móvil */}
+      {open && (
+        <div className="border-t border-neutral-200 px-6 py-4 md:hidden dark:border-neutral-800">
+          <div className="flex flex-col gap-3">
+            <a
+              href="#kits"
+              onClick={close}
+              className="text-sm font-medium text-neutral-700 transition hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+            >
+              Ver Kits Disponibles
+            </a>
+            <a
+              href="#contacto"
+              onClick={close}
+              className="text-sm font-medium text-neutral-700 transition hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+            >
+              Solicitar Instalación
+            </a>
+            <Link
+              href="/login"
+              onClick={close}
+              className="mt-1 w-fit rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium transition hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-500"
+            >
+              Acceso Administradores
+            </Link>
+            <div className="mt-1 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+              <ThemeToggle mounted={mounted} preference={preference} cycle={cycle} labels={labels} />
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

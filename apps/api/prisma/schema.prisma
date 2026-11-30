@@ -94,6 +94,8 @@ model Sale {
   store        Store      @relation(fields: [storeId], references: [id])
   number       String
   followNumber Int?
+  /** Código corto alfanumérico que ve el cliente (ej: "xcvg45"). */
+  code         String?
   clientId     String?
   createdBy    String?
   items        SaleItem[]
@@ -104,6 +106,7 @@ model Sale {
 
   @@unique([storeId, number])
   @@unique([storeId, followNumber])
+  @@unique([storeId, code])
 }
 
 model SaleItem {
@@ -131,6 +134,8 @@ model Quote {
   store        Store       @relation(fields: [storeId], references: [id])
   number       String
   followNumber Int?
+  /** Código corto alfanumérico que ve el cliente (ej: "xcvg45"). */
+  code         String?
   clientId     String?
   clientName   String      @default("Cliente general")
   createdBy    String?
@@ -145,6 +150,7 @@ model Quote {
 
   @@unique([storeId, number])
   @@unique([storeId, followNumber])
+  @@unique([storeId, code])
 }
 
 model QuoteItem {

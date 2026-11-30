@@ -10,6 +10,9 @@ import {
   downloadQuotePdf,
   downloadQuoteExcel,
   downloadQuoteXml,
+  downloadQuoteImage,
+  downloadSaleImage,
+  downloadBlobAsFile,
   generateSalePdf,
   downloadSalePdf,
   downloadSaleExcel,
@@ -173,6 +176,16 @@ function XmlIcon(props: IconProps) {
       <polyline points="14 2 14 8 20 8" />
       <path d="M9 13l-2 2 2 2" />
       <path d="M15 13l2 2-2 2" />
+    </IconBase>
+  );
+}
+
+function ImageIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+      <path d="M21 15l-5-5L5 21" />
     </IconBase>
   );
 }
@@ -445,6 +458,15 @@ export default function SeguimientoManager({
   const refreshQuotes = useCallback(() => setQuoteReload((n) => n + 1), []);
   const refreshSales = useCallback(() => setSaleReload((n) => n + 1), []);
 
+  // Cuando se crea una cotización o una venta desde el drawer (POS /
+  // cotización) o se convierte una en venta, las listas se recargan solas.
+  const { documentsRevision } = useCartStore();
+  useEffect(() => {
+    if (documentsRevision === 0) return;
+    refreshQuotes();
+    refreshSales();
+  }, [documentsRevision, refreshQuotes, refreshSales]);
+
   async function resolveImages(lines: CartLine[]): Promise<CartLine[]> {
     if (lines.length === 0) return lines;
     const resolved = await Promise.all(
@@ -551,6 +573,28 @@ export default function SeguimientoManager({
     }
   }
 
+  async function handleQuoteImage(quoteId: string, format: "jpg" | "png") {
+    setError(null);
+    try {
+      const { url, filename } = await downloadQuoteImage(quoteId, format);
+      downloadBlobAsFile(url, filename);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al generar la imagen");
+    }
+  }
+
+  async function handleSaleImage(saleId: string, format: "jpg" | "png") {
+    setError(null);
+    try {
+      const { url, filename } = await downloadSaleImage(saleId, format);
+      downloadBlobAsFile(url, filename);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al generar la imagen");
+    }
+  }
+
   async function handleQuoteExcel(quoteId: string) {
     setError(null);
     try {
@@ -599,7 +643,9 @@ export default function SeguimientoManager({
     setError(null);
     try {
       await convertQuoteToSale(quoteId);
+      // La venta recién creada también debe aparecer en la lista de ventas.
       refreshQuotes();
+      refreshSales();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al convertir");
     }
@@ -673,7 +719,7 @@ export default function SeguimientoManager({
             <SearchField
               value={quoteSearch}
               onChange={setQuoteSearch}
-              placeholder="Buscar por N° del PDF, número (C-0001) o cliente…"
+              placeholder="Buscar por código (xcvg45) o cliente…"
             />
           </div>
 
@@ -701,14 +747,14 @@ export default function SeguimientoManager({
                         </div>
                         <div>
                           <p className="font-mono text-sm font-bold text-neutral-900 dark:text-white">
-                            {quote.number}
+                            Code {quote.code ?? quote.followNumber ?? quote.number}
                           </p>
                           <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-                              N° {quote.followNumber ?? "—"}
+                            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px] font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                              Cotización
                             </span>
                             <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                              Cotización #{quote.items.length}{" "}
+                              {quote.items.length}{" "}
                               {quote.items.length === 1 ? "artículo" : "artículos"}
                             </span>
                           </div>
@@ -816,6 +862,20 @@ export default function SeguimientoManager({
                         Generar PDF
                       </button>
                       <button
+                        onClick={() => handleQuoteImage(quote.id, "jpg")}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 px-3 py-1.5 text-sm font-medium text-sky-700 transition hover:bg-sky-50 dark:border-sky-700 dark:text-sky-400 dark:hover:bg-sky-950"
+                      >
+                        <ImageIcon className="h-4 w-4" />
+                        JPG
+                      </button>
+                      <button
+                        onClick={() => handleQuoteImage(quote.id, "png")}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 px-3 py-1.5 text-sm font-medium text-sky-700 transition hover:bg-sky-50 dark:border-sky-700 dark:text-sky-400 dark:hover:bg-sky-950"
+                      >
+                        <ImageIcon className="h-4 w-4" />
+                        PNG
+                      </button>
+                      <button
                         onClick={() => handleQuoteExcel(quote.id)}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-green-300 px-3 py-1.5 text-sm font-medium text-green-700 transition hover:bg-green-50 dark:border-green-700 dark:text-green-400 dark:hover:bg-green-950"
                       >
@@ -902,7 +962,7 @@ export default function SeguimientoManager({
             <SearchField
               value={saleSearch}
               onChange={setSaleSearch}
-              placeholder="Buscar por N° del PDF, número (V-0001) o cliente…"
+              placeholder="Buscar por código (xcvg45) o cliente…"
             />
           </div>
 
@@ -930,11 +990,11 @@ export default function SeguimientoManager({
                         </div>
                         <div>
                           <p className="font-mono text-sm font-bold text-neutral-900 dark:text-white">
-                            {sale.number}
+                            Code {sale.code ?? sale.followNumber ?? sale.number}
                           </p>
                           <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-                              N° {sale.followNumber ?? "—"}
+                            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px] font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                              Venta
                             </span>
                             <span className="text-xs text-neutral-500 dark:text-neutral-400">
                               {new Date(sale.createdAt).toLocaleString("es-MX")}
@@ -990,6 +1050,20 @@ export default function SeguimientoManager({
                       >
                         <PdfIcon className="h-4 w-4" />
                         Descargar PDF
+                      </button>
+                      <button
+                        onClick={() => handleSaleImage(sale.id, "jpg")}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 px-3 py-1.5 text-sm font-medium text-sky-700 transition hover:bg-sky-50 dark:border-sky-700 dark:text-sky-400 dark:hover:bg-sky-950"
+                      >
+                        <ImageIcon className="h-4 w-4" />
+                        JPG
+                      </button>
+                      <button
+                        onClick={() => handleSaleImage(sale.id, "png")}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 px-3 py-1.5 text-sm font-medium text-sky-700 transition hover:bg-sky-50 dark:border-sky-700 dark:text-sky-400 dark:hover:bg-sky-950"
+                      >
+                        <ImageIcon className="h-4 w-4" />
+                        PNG
                       </button>
                       <button
                         onClick={() => handleSaleExcel(sale.id)}

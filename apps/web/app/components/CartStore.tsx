@@ -151,6 +151,13 @@ type CartContextValue = {
   resetKit: () => void;
   kitRevision: number;
   bumpKitRevision: () => void;
+  /**
+   * Se incrementa cada vez que se crea una cotización o una venta.
+   * Las listas (seguimiento, ventas) lo escuchan para recargarse solas
+   * sin necesidad de recargar la página.
+   */
+  documentsRevision: number;
+  bumpDocuments: () => void;
   dockOpen: "pos" | "quote" | "kit" | null;
   openDock: (tipo: "pos" | "quote" | "kit") => void;
   closeDock: () => void;
@@ -306,6 +313,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setKitRevision((current) => current + 1);
   }, []);
 
+  const [documentsRevision, setDocumentsRevision] = useState(0);
+  const bumpDocuments = useCallback(() => {
+    setDocumentsRevision((current) => current + 1);
+  }, []);
+
   const [dockOpen, setDockOpen] = useState<"pos" | "quote" | "kit" | null>(null);
   const openDock = useCallback(
     (tipo: "pos" | "quote" | "kit") => setDockOpen(tipo),
@@ -335,6 +347,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         resetKit,
         kitRevision,
         bumpKitRevision,
+        documentsRevision,
+        bumpDocuments,
         dockOpen,
         openDock,
         closeDock,

@@ -110,18 +110,28 @@ export class QuotesController {
   }
 
   @Post(':id/pdf')
-  generatePdf(@Param('id') id: string, @CurrentUser() user: User) {
-    return this.quotesService.generatePdf(id, user.storeId);
+  generatePdf(
+    @Param('id') id: string,
+    @CurrentUser() user: User,
+    @Query('theme') theme?: string,
+  ) {
+    return this.quotesService.generatePdf(
+      id,
+      user.storeId,
+      theme === 'light' ? 'light' : 'dark',
+    );
   }
 
   @Get(':id/pdf')
   async downloadPdf(
     @Param('id') id: string,
     @CurrentUser() user: User,
+    @Query('theme') theme: string | undefined,
     @Res() res: Response,
   ) {
     try {
-      await this.quotesService.generatePdf(id, user.storeId);
+      const t = theme === 'light' ? 'light' : 'dark';
+      await this.quotesService.generatePdf(id, user.storeId, t);
       const { buffer, contentType } = await this.quotesService.getQuotePdf(
         id,
         user.storeId,
@@ -134,6 +144,35 @@ export class QuotesController {
       res.end(buffer);
     } catch (err) {
       res.status(404).json({ error: 'PDF no encontrado' });
+    }
+  }
+
+  @Get(':id/image')
+  async downloadImage(
+    @Param('id') id: string,
+    @CurrentUser() user: User,
+    @Query('format') format: string | undefined,
+    @Query('theme') theme: string | undefined,
+    @Res() res: Response,
+  ) {
+    try {
+      const t = theme === 'light' ? 'light' : 'dark';
+      await this.quotesService.generatePdf(id, user.storeId, t);
+      const image = await this.quotesService.getQuoteImage(
+        id,
+        user.storeId,
+        format === 'png' ? 'png' : 'jpeg',
+        t,
+      );
+      const ext = image.contentType === 'image/png' ? 'png' : 'jpg';
+      res.set({
+        'Content-Type': image.contentType,
+        'Content-Disposition': `attachment; filename="${image.number}.${ext}"`,
+        'Cache-Control': 'no-store',
+      });
+      res.end(image.buffer);
+    } catch (err) {
+      res.status(404).json({ error: 'Imagen no generada' });
     }
   }
 
