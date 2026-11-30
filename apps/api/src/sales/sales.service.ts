@@ -10,6 +10,7 @@ import { PdfService } from '../pdf/pdf.service';
 import { FilesService } from '../files/files.service';
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { generateDocumentCode } from '../common/document-code';
+import { documentScope, type DocumentOwner } from '../common/document-owner';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const sharp = require('sharp');
@@ -29,6 +30,7 @@ export class SalesService {
     createSaleDto: CreateSaleDto,
     storeId: string,
     createdByName?: string,
+    createdById?: string | null,
   ) {
     if (!createSaleDto.items || createSaleDto.items.length === 0) {
       throw new BadRequestException(
@@ -163,6 +165,7 @@ export class SalesService {
           code,
           clientId: createSaleDto.clientId ?? null,
           createdBy: createdByName ?? null,
+          createdById: createdById ?? null,
           subtotal,
           discount,
           total: subtotal - discount,
@@ -176,12 +179,16 @@ export class SalesService {
   async findAll(
     storeId: string,
     opts?: { page?: number; limit?: number; search?: string },
+    owner?: DocumentOwner | null,
   ) {
     const page = opts?.page;
     const limit = opts?.limit;
 
     const search = opts?.search?.trim();
-    const where: Prisma.SaleWhereInput = { storeId };
+    const where: Prisma.SaleWhereInput = {
+      storeId,
+      ...documentScope(owner),
+    };
     if (search) {
       const folioNum = /^\d+$/.test(search) ? Number(search) : null;
       const ors: Prisma.SaleWhereInput[] = [
@@ -229,9 +236,13 @@ export class SalesService {
     };
   }
 
-  async findOne(id: string, storeId: string) {
+  async findOne(
+    id: string,
+    storeId: string,
+    owner?: DocumentOwner | null,
+  ) {
     const sale = await this.prisma.sale.findFirst({
-      where: { id, storeId },
+      where: { id, storeId, ...documentScope(owner) },
       include: { items: true },
     });
     if (!sale) {
@@ -240,8 +251,13 @@ export class SalesService {
     return sale;
   }
 
-  async generatePdf(id: string, storeId: string, theme?: "light" | "dark") {
-    const sale = await this.findOne(id, storeId);
+  async generatePdf(
+    id: string,
+    storeId: string,
+    theme?: "light" | "dark",
+    owner?: DocumentOwner | null,
+  ) {
+    const sale = await this.findOne(id, storeId, owner);
 
     let clientName = 'Cliente general';
     if (sale.clientId) {
@@ -319,8 +335,9 @@ export class SalesService {
   async getSalePdf(
     id: string,
     storeId: string,
+    owner?: DocumentOwner | null,
   ): Promise<{ buffer: Buffer; contentType: string }> {
-    const sale = await this.findOne(id, storeId);
+    const sale = await this.findOne(id, storeId, owner);
     const key = `pdfs/sales/${sale.number}.pdf`;
     return this.pdf.getQuotePdfBuffer(key);
   }
@@ -330,8 +347,9 @@ export class SalesService {
     storeId: string,
     format: 'png' | 'jpeg' = 'jpeg',
     theme?: 'light' | 'dark',
+    owner?: DocumentOwner | null,
   ): Promise<{ buffer: Buffer; contentType: string; number: string }> {
-    const sale = await this.findOne(id, storeId);
+    const sale = await this.findOne(id, storeId, owner);
     const { buffer } = await this.getSalePdf(id, storeId);
     const image = await this.pdf.pdfToImage(buffer, { format });
     return { ...image, number: sale.number };
@@ -360,8 +378,12 @@ export class SalesService {
     return null;
   }
 
-  async generateExcel(id: string, storeId: string): Promise<Buffer> {
-    const sale = await this.findOne(id, storeId);
+  async generateExcel(
+    id: string,
+    storeId: string,
+    owner?: DocumentOwner | null,
+  ): Promise<Buffer> {
+    const sale = await this.findOne(id, storeId, owner);
 
     let clientName = 'Cliente general';
     if (sale.clientId) {
@@ -397,8 +419,12 @@ export class SalesService {
     return buffer as Buffer;
   }
 
-  async generateXml(id: string, storeId: string): Promise<string> {
-    const sale = await this.findOne(id, storeId);
+  async generateXml(
+    id: string,
+    storeId: string,
+    owner?: DocumentOwner | null,
+  ): Promise<string> {
+    const sale = await this.findOne(id, storeId, owner);
 
     let clientName = 'Cliente general';
     if (sale.clientId) {

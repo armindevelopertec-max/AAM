@@ -12,6 +12,7 @@ import { VentaService } from '../venta/venta.service';
 import { CreateQuoteDto } from './dto/create-quote.dto';
 import { PENDING_STATUSES } from './quote-statuses';
 import { generateDocumentCode } from '../common/document-code';
+import { documentScope, type DocumentOwner } from '../common/document-owner';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const sharp = require('sharp');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -31,6 +32,7 @@ export class QuotesService {
     createQuoteDto: CreateQuoteDto,
     storeId: string,
     createdByName?: string,
+    createdById?: string | null,
   ) {
     if (!createQuoteDto.items || createQuoteDto.items.length === 0) {
       throw new BadRequestException(
@@ -170,6 +172,7 @@ export class QuotesService {
         clientId: createQuoteDto.clientId ?? null,
         clientName,
         createdBy: createdByName ?? null,
+        createdById: createdById ?? null,
         subtotal,
         discount,
         total: subtotal,
@@ -186,12 +189,16 @@ export class QuotesService {
   async findAll(
     storeId: string,
     opts?: { page?: number; limit?: number; search?: string },
+    owner?: DocumentOwner | null,
   ) {
     const page = opts?.page;
     const limit = opts?.limit;
 
     const search = opts?.search?.trim();
-    const where: Prisma.QuoteWhereInput = { storeId };
+    const where: Prisma.QuoteWhereInput = {
+      storeId,
+      ...documentScope(owner),
+    };
     if (search) {
       const folioNum = /^\d+$/.test(search) ? Number(search) : null;
       where.OR = [
@@ -231,9 +238,13 @@ export class QuotesService {
     };
   }
 
-  async findOne(id: string, storeId: string) {
+  async findOne(
+    id: string,
+    storeId: string,
+    owner?: DocumentOwner | null,
+  ) {
     const quote = await this.prisma.quote.findFirst({
-      where: { id, storeId },
+      where: { id, storeId, ...documentScope(owner) },
       include: { items: true },
     });
     if (!quote) {
@@ -242,8 +253,13 @@ export class QuotesService {
     return this.withEffectiveStatus(quote);
   }
 
-  async updateStatus(id: string, status: QuoteStatus, storeId: string) {
-    const quote = await this.findOne(id, storeId);
+  async updateStatus(
+    id: string,
+    status: QuoteStatus,
+    storeId: string,
+    owner?: DocumentOwner | null,
+  ) {
+    const quote = await this.findOne(id, storeId, owner);
     const updated = await this.prisma.quote.update({
       where: { id: quote.id },
       data: { status },
@@ -252,8 +268,13 @@ export class QuotesService {
     return this.withEffectiveStatus(updated);
   }
 
-  async convertToSale(id: string, storeId: string, createdByName?: string) {
-    const quote = await this.findOne(id, storeId);
+  async convertToSale(
+    id: string,
+    storeId: string,
+    createdByName?: string,
+    owner?: DocumentOwner | null,
+  ) {
+    const quote = await this.findOne(id, storeId, owner);
 
     if (
       quote.status === 'aceptada' ||
@@ -279,6 +300,7 @@ export class QuotesService {
       },
       storeId,
       createdByName,
+      owner?.id ?? null,
     );
 
     const updatedQuote = await this.prisma.quote.update({
@@ -290,8 +312,13 @@ export class QuotesService {
     return { sale, quote: this.withEffectiveStatus(updatedQuote) };
   }
 
-  async generatePdf(id: string, storeId: string, theme?: "light" | "dark") {
-    const quote = await this.findOne(id, storeId);
+  async generatePdf(
+    id: string,
+    storeId: string,
+    theme?: "light" | "dark",
+    owner?: DocumentOwner | null,
+  ) {
+    const quote = await this.findOne(id, storeId, owner);
 
     const imageDataCaches = new Map<string, string | null>();
     for (const item of quote.items) {
@@ -362,8 +389,9 @@ export class QuotesService {
   async getQuotePdf(
     id: string,
     storeId: string,
+    owner?: DocumentOwner | null,
   ): Promise<{ buffer: Buffer; contentType: string }> {
-    const quote = await this.findOne(id, storeId);
+    const quote = await this.findOne(id, storeId, owner);
     const key = `pdfs/quotes/${quote.number}.pdf`;
     return this.pdfService.getQuotePdfBuffer(key);
   }
@@ -373,8 +401,9 @@ export class QuotesService {
     storeId: string,
     format: 'png' | 'jpeg' = 'jpeg',
     theme?: 'light' | 'dark',
+    owner?: DocumentOwner | null,
   ): Promise<{ buffer: Buffer; contentType: string; number: string }> {
-    const quote = await this.findOne(id, storeId);
+    const quote = await this.findOne(id, storeId, owner);
     const { buffer } = await this.getQuotePdf(id, storeId);
     const image = await this.pdfService.pdfToImage(buffer, { format });
     return { ...image, number: quote.number };
@@ -413,8 +442,12 @@ export class QuotesService {
     return null;
   }
 
-  async generateExcel(id: string, storeId: string): Promise<Buffer> {
-    const quote = await this.findOne(id, storeId);
+  async generateExcel(
+    id: string,
+    storeId: string,
+    owner?: DocumentOwner | null,
+  ): Promise<Buffer> {
+    const quote = await this.findOne(id, storeId, owner);
     const data: any[] = [
       {
         '#': '',
@@ -451,8 +484,12 @@ export class QuotesService {
     return buffer as Buffer;
   }
 
-  async generateXml(id: string, storeId: string): Promise<string> {
-    const quote = await this.findOne(id, storeId);
+  async generateXml(
+    id: string,
+    storeId: string,
+    owner?: DocumentOwner | null,
+  ): Promise<string> {
+    const quote = await this.findOne(id, storeId, owner);
     return this.generateXmlBase(quote);
   }
 

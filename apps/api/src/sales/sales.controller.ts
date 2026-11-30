@@ -33,6 +33,7 @@ export class SalesController {
       createSaleDto,
       user.storeId,
       user.name,
+      user.id,
     );
     await this.audit.log({
       storeId: user.storeId,
@@ -59,16 +60,20 @@ export class SalesController {
       query.limit != null ? parseInt(query.limit, 10) || 10 : undefined;
     const limit =
       limitRaw != null ? Math.min(100, Math.max(1, limitRaw)) : undefined;
-    return this.salesService.findAll(user.storeId, {
-      ...(page != null ? { page } : {}),
-      ...(page != null && limit != null ? { limit } : {}),
-      search: query.search,
-    });
+    return this.salesService.findAll(
+      user.storeId,
+      {
+        ...(page != null ? { page } : {}),
+        ...(page != null && limit != null ? { limit } : {}),
+        search: query.search,
+      },
+      user,
+    );
   }
 
   @Get(':id')
   findOne(@Param('id') id: string, @CurrentUser() user: User) {
-    return this.salesService.findOne(id, user.storeId);
+    return this.salesService.findOne(id, user.storeId, user);
   }
 
   @Post(':id/pdf')
@@ -81,6 +86,7 @@ export class SalesController {
       id,
       user.storeId,
       theme === 'light' ? 'light' : 'dark',
+      user,
     );
   }
 
@@ -93,10 +99,11 @@ export class SalesController {
   ) {
     try {
       const t = theme === 'light' ? 'light' : 'dark';
-      await this.salesService.generatePdf(id, user.storeId, t);
+      await this.salesService.generatePdf(id, user.storeId, t, user);
       const { buffer, contentType } = await this.salesService.getSalePdf(
         id,
         user.storeId,
+        user,
       );
       res.set({
         'Content-Type': contentType,
@@ -119,12 +126,13 @@ export class SalesController {
   ) {
     try {
       const t = theme === 'light' ? 'light' : 'dark';
-      await this.salesService.generatePdf(id, user.storeId, t);
+      await this.salesService.generatePdf(id, user.storeId, t, user);
       const image = await this.salesService.getSaleImage(
         id,
         user.storeId,
         format === 'png' ? 'png' : 'jpeg',
         t,
+        user,
       );
       const ext = image.contentType === 'image/png' ? 'png' : 'jpg';
       res.set({
@@ -145,7 +153,11 @@ export class SalesController {
     @Res() res: Response,
   ) {
     try {
-      const buffer = await this.salesService.generateExcel(id, user.storeId);
+      const buffer = await this.salesService.generateExcel(
+        id,
+        user.storeId,
+        user,
+      );
       const sale = await this.salesService.findOne(id, user.storeId);
       res.set({
         'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -165,8 +177,8 @@ export class SalesController {
     @Res() res: Response,
   ) {
     try {
-      const sale = await this.salesService.findOne(id, user.storeId);
-      const xml = await this.salesService.generateXml(id, user.storeId);
+      const sale = await this.salesService.findOne(id, user.storeId, user);
+      const xml = await this.salesService.generateXml(id, user.storeId, user);
       res.set({
         'Content-Type': 'application/xml',
         'Content-Disposition': `attachment; filename="${sale.number}.xml"`,
