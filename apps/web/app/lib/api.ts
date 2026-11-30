@@ -167,6 +167,8 @@ export type DashboardSummary = {
   products: {
     total: number;
     lowStock: number;
+    /** Productos agotados (stock 0): no se listan en "Stock bajo". */
+    outOfStock: number;
     inventoryValue: number;
     stockValue: number;
   };

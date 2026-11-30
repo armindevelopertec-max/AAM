@@ -32,6 +32,13 @@ export default function DashboardPage() {
 
   const currency = data.store.currency;
 
+  // Referencia para el porcentaje: el producto con más stock de la lista.
+  // Los productos agotados (0) no se tienen en cuenta en el cálculo.
+  const maxStock = data.lowStockProducts.reduce(
+    (max, p) => (p.stock > max ? p.stock : max),
+    0,
+  );
+
   const stats = [
     {
       label: "Ventas hoy",
@@ -91,7 +98,9 @@ export default function DashboardPage() {
         </div>
         {data.lowStockProducts.length === 0 ? (
           <p className="text-sm text-neutral-500 dark:text-neutral-400">
-            Todo el inventario está saludable.
+            {data.products.outOfStock > 0
+              ? `No quedan productos con existencias. ${data.products.outOfStock} están agotados.`
+              : "Todo el inventario está saludable."}
           </p>
         ) : (
           <ul className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -103,18 +112,91 @@ export default function DashboardPage() {
                     {product.sku}
                   </span>
                 </div>
-                <span
-                  className={`font-medium ${
-                    product.stock <= 0 ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-amber-400"
-                  }`}
-                >
-                  {product.stock} disponibles
-                </span>
+                <StockDonut
+                  pct={
+                    maxStock > 0
+                      ? Math.round((Math.max(product.stock, 0) / maxStock) * 100)
+                      : 0
+                  }
+                />
+
               </li>
             ))}
           </ul>
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * Pequeña torta con el porcentaje de stock del producto.
+ * Colores: verde (bien de stock), ámbar (bajo) y gris (agotado).
+ * Sin rojo a propósito.
+ */
+function StockDonut({ pct }: { pct: number }) {
+  const size = 30;
+  const stroke = 4;
+  const r = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * r;
+  const clamped = Math.max(0, Math.min(100, pct));
+  const offset = circumference * (1 - clamped / 100);
+
+  const ringColor =
+    clamped === 0
+      ? "stroke-neutral-300 dark:stroke-neutral-600"
+      : clamped >= 60
+        ? "stroke-green-600 dark:text-green-400"
+        : "stroke-amber-500 dark:text-amber-400";
+  const textColor =
+    clamped === 0
+      ? "fill-neutral-400 dark:fill-neutral-500"
+      : clamped >= 60
+        ? "fill-green-700 dark:fill-green-400"
+        : "fill-amber-600 dark:fill-amber-400";
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      className="shrink-0"
+      role="img"
+      aria-label={`${clamped}% de stock`}
+    >
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        strokeWidth={stroke}
+        className="stroke-neutral-200 dark:stroke-neutral-700"
+      />
+      {clamped > 0 && (
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={`${circumference} ${circumference}`}
+          strokeDashoffset={offset}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          className={ringColor}
+        />
+      )}
+      <text
+        x={size / 2}
+        y={size / 2}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize="9"
+        fontWeight="700"
+        className={textColor}
+      >
+        {clamped}
+      </text>
+    </svg>
   );
 }

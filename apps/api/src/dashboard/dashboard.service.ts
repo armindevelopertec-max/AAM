@@ -14,7 +14,6 @@ export class DashboardService {
 
   async summary(storeId: string) {
     const store = await this.storesService.findOne(storeId);
-    const lowStockThreshold = store.lowStockThreshold;
 
     const [sellable, clients, sales, quotes] = await Promise.all([
       this.venta.list({ limit: '1000' }),
@@ -47,8 +46,10 @@ export class DashboardService {
       }));
     const totalProducts = sellable.products.length;
 
+    // "Stock bajo" lista los productos con MENOR stock disponible (los más
+    // bajos primero). Los agotados (0) se excluyen de la lista.
     const lowStockProducts = products
-      .filter((product) => product.stock <= lowStockThreshold)
+      .filter((product) => product.stock > 0)
       .sort((a, b) => a.stock - b.stock)
       .slice(0, 5);
 
@@ -75,11 +76,14 @@ export class DashboardService {
       return quote;
     });
 
+    const outOfStock = products.filter((product) => product.stock === 0).length;
+
     return {
       store,
       products: {
         total: totalProducts,
         lowStock: lowStockProducts.length,
+        outOfStock,
         inventoryValue,
         stockValue,
       },
