@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getProductImageServer, SERVER_API_URL, type Kit, type KitItem } from "../../../lib/api";
+import { getProductImageServer, getProductImageUrl, SERVER_API_URL, type Kit, type KitItem } from "../../../lib/api";
 import PublicKitDetail from "../../components/PublicKitDetail";
 import { SITE_URL } from "../../../sitemap";
 
@@ -49,7 +49,10 @@ async function fetchItemImages(items: KitItem[]): Promise<Record<string, string>
     itemsWithProduct.map(async (item) => {
       try {
         const { imageUrl } = await getProductImageServer(item.fuente!, item.productId!);
-        return { itemId: item.id, imageUrl: imageUrl ?? null };
+        // La API devuelve una ruta relativa ("/scraping/images/..."). Hay que
+        // prefijarla con /api porque el navegador pide las imágenes al
+        // servidor web, no al backend (solo /api está proxificado).
+        return { itemId: item.id, imageUrl: getProductImageUrl(imageUrl ?? null) };
       } catch {
         return { itemId: item.id, imageUrl: null };
       }
