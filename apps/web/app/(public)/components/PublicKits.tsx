@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getPublicKits, formatMoney, getKitImageUrl, type Kit } from "../../lib/api";
 import { useQuoteCart } from "./QuoteCartProvider";
-import { friendlyError } from "../lib/api";
+import { friendlyError } from "../../lib/api";
 
 export default function PublicKits() {
   const { addItem, setOpen, escenario } = useQuoteCart();

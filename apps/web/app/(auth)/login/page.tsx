@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { friendlyError } from "../../lib/api";
 import { useAuth } from "../../components/AuthProvider";
 import { LogoStack } from "../../components/BrandLogo";
 
@@ -19,7 +20,7 @@ export default function LoginPage() {
       await login({ email, password });
       router.replace("/");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error desconocido");
+      setError(friendlyError(err) || "Error desconocido");
     }
   }
 

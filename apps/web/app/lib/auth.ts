@@ -76,13 +76,22 @@ async function apiPost<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    const message = Array.isArray(data?.message)
-      ? data.message.join(", ")
-      : data?.message ?? res.statusText;
+    // El proxy de Next devuelve "Internal Server Error" en texto plano cuando
+    // la API esta caida: se parsea con cuidado para no romper.
+    const body = await res.text();
+    let message = res.statusText || "Error en la solicitud";
+    try {
+      const data = JSON.parse(body) as { message?: string | string[] } | null;
+      if (Array.isArray(data?.message)) message = data.message.join(", ");
+      else if (typeof data?.message === "string" && data.message) message = data.message;
+      else if (body && !body.startsWith("<")) message = body;
+    } catch {
+      // respuesta no JSON: se queda el status
+    }
     throw new Error(message);
   }
-  return res.json() as Promise<T>;
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export async function signIn(input: { email: string; password: string }) {

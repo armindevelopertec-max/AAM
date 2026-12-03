@@ -9,7 +9,7 @@ import {
   type PublicCatalogItem,
 } from "../../lib/api";
 import { useQuoteCart } from "./QuoteCartProvider";
-import { friendlyError } from "../lib/api";
+import { friendlyError } from "../../lib/api";
 import { marcaColorClass } from "../lib/marcaColor";
 
 export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?: boolean }) {
