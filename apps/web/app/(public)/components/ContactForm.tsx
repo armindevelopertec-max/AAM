@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { submitContactForm, type ContactFormInput } from "../../lib/api";
+import { submitContactForm, friendlyError, type ContactFormInput } from "../../lib/api";
 
 export default function ContactForm({ conEncabezado = true }: { conEncabezado?: boolean }) {
   const [formData, setFormData] = useState<ContactFormInput>({

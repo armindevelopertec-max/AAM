@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createSolicitud } from "../../lib/api";
+import { createSolicitud, friendlyError } from "../../lib/api";
 import { itemKey, useQuoteCart } from "./QuoteCartProvider";
 
 const TIPOS_LUGAR = [
