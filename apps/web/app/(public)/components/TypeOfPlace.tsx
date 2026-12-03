@@ -82,7 +82,7 @@ export default function TypeOfPlace({
   return (
     <section id="tipo-de-lugar" className="mx-auto max-w-6xl px-4 py-16">
       <div className="mx-auto max-w-2xl text-center">
-        <h2 className="marcas-texto text-3xl font-bold">¿Qué quieres proteger?</h2>
+        <h2 className="text-3xl font-bold">¿Qué quieres <span className="marca-texto-rojo">proteger</span>?</h2>
         <p className="mt-3 text-neutral-600 dark:text-neutral-400">
           No hace falta que sepas de cámaras. Elegí el tipo de lugar y te
           mostramos los kits y equipos indicados para ese caso.
@@ -134,7 +134,7 @@ export default function TypeOfPlace({
                     key={b}
                     className="flex items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300"
                   >
-                    <span className="mt-0.5 text-gold-700 dark:text-gold-400">
+                    <span className="marca-texto-azul mt-0.5">
                       ✓
                     </span>
                     {b}

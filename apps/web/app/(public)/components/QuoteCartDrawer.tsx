@@ -74,7 +74,7 @@ export default function QuoteCartDrawer() {
     } catch (err) {
       setStatus("error");
       setErrorMessage(
-        err instanceof Error ? err.message : "Error al enviar la solicitud",
+        friendlyError(err) || "Error al enviar la solicitud",
       );
     }
   };

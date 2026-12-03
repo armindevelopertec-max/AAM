@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getPublicKits, formatMoney, getKitImageUrl, type Kit } from "../../lib/api";
 import { useQuoteCart } from "./QuoteCartProvider";
+import { friendlyError } from "../lib/api";
 
 export default function PublicKits() {
   const { addItem, setOpen, escenario } = useQuoteCart();
@@ -19,7 +20,7 @@ export default function PublicKits() {
         if (active) setKits(result);
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : "Error al cargar kits");
+        if (active) setError(friendlyError(err) || "Error al cargar kits");
       })
       .finally(() => {
         if (active) setLoading(false);

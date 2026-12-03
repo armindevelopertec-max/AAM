@@ -20,7 +20,7 @@ export default function BrandsCarousel() {
         {/* Filete con los colores de cada marca que vendemos */}
         <div
           aria-hidden
-          className="marcas-filo mx-auto mt-3 h-1 w-40 rounded-full"
+          className="mx-auto mt-3 h-1 w-40 rounded-full bg-gold-400"
         />
 
         <div className="relative mt-8 overflow-hidden">

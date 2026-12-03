@@ -49,7 +49,7 @@ export default function PublicHomePage() {
 
       <section className="mx-auto max-w-6xl px-4 py-16">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="marcas-texto text-3xl font-bold">Empieza por donde quieras</h2>
+          <h2 className="text-3xl font-bold">Empieza por <span className="marca-texto-rojo">donde quieras</span></h2>
           <p className="mt-3 text-neutral-600 dark:text-neutral-400">
             Cada sección tiene su propia página, con el mismo menú y la misma
             lista de cotización siempre a mano.
@@ -67,7 +67,7 @@ export default function PublicHomePage() {
               <p className="mt-2 flex-1 text-sm text-neutral-600 dark:text-neutral-400">
                 {s.texto}
               </p>
-              <span className="mt-5 text-sm font-semibold text-gold-700 dark:text-gold-400">
+              <span className="marca-texto-azul mt-5 text-sm font-semibold">
                 {s.cta} →
               </span>
             </a>

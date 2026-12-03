@@ -3,19 +3,16 @@ import Link from "next/link";
 export default function Hero() {
   return (
     <section className="relative overflow-hidden border-b border-neutral-200 bg-gradient-to-br from-white via-neutral-50 to-gold-50/60 dark:border-neutral-800 dark:from-neutral-900 dark:via-neutral-950 dark:to-gold-950/30">
-      {/* Degradados de fondo: manchas suaves de color que dan vida al bloque.
-          Se mezclan el dorado de la marca con los colores de las marcas que
-          distribuimos (rojo Dahua/Hikvision, naranja Imou, cian Dimax). */}
+      {/* Degradados de fondo: manchas suaves del dorado de la marca */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-gold-300/30 blur-3xl dark:bg-gold-600/15" />
-        <div className="absolute -right-32 top-1/3 h-[28rem] w-[28rem] rounded-full bg-marca-dimax/20 blur-3xl dark:bg-marca-dimax/10" />
-        <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-marca-imou/20 blur-3xl dark:bg-marca-imou/10" />
-        <div className="absolute right-1/4 top-8 h-56 w-56 rounded-full bg-marca-dahua/15 blur-3xl dark:bg-marca-dahua/10" />
+        <div className="absolute -right-32 top-1/3 h-[28rem] w-[28rem] rounded-full bg-gold-200/25 blur-3xl dark:bg-gold-600/10" />
+        <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-gold-300/25 blur-3xl dark:bg-gold-600/10" />
       </div>
 
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:py-24 lg:grid-cols-2">
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-gold-100 to-gold-200 px-3 py-1 text-xs font-semibold text-gold-700 dark:from-gold-950 dark:to-gold-950 dark:text-gold-400">
+          <span className="marca-fondo-azul inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold marca-texto-azul">
             Instalación y monitoreo local
           </span>
 
@@ -50,15 +47,15 @@ export default function Hero() {
 
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-neutral-500 dark:text-neutral-400">
             <li className="flex items-center gap-1.5">
-              <span className="text-gold-700 dark:text-gold-400">✓</span>
+              <span className="marca-texto-azul">✓</span>
               Precios claros, sin sorpresas
             </li>
             <li className="flex items-center gap-1.5">
-              <span className="text-gold-700 dark:text-gold-400">✓</span>
+              <span className="marca-texto-azul">✓</span>
               Garantía y soporte local
             </li>
             <li className="flex items-center gap-1.5">
-              <span className="text-gold-700 dark:text-gold-400">✓</span>
+              <span className="marca-texto-azul">✓</span>
               Instalación con cableado incluido
             </li>
           </ul>
@@ -79,13 +76,13 @@ function HeroVisual() {
         className="pointer-events-none absolute -inset-6 -z-10"
       >
         <div className="absolute -left-4 -top-6 h-48 w-48 rounded-full bg-gold-400/25 blur-3xl dark:bg-gold-500/20" />
-        <div className="absolute -right-2 top-10 h-56 w-56 rounded-full bg-marca-dahua/15 blur-3xl dark:bg-marca-dahua/15" />
-        <div className="absolute -bottom-8 left-12 h-40 w-40 rounded-full bg-marca-dimax/15 blur-3xl dark:bg-marca-dimax/15" />
+        <div className="absolute -right-2 top-10 h-56 w-56 rounded-full bg-gold-300/20 blur-3xl dark:bg-gold-500/15" />
+        <div className="absolute -bottom-8 left-12 h-40 w-40 rounded-full bg-gold-400/20 blur-3xl dark:bg-gold-500/15" />
       </div>
 
       <div className="rounded-3xl border border-neutral-200 bg-gradient-to-br from-white via-white to-neutral-50 p-6 shadow-xl dark:border-neutral-800 dark:from-neutral-900 dark:via-neutral-900 dark:to-neutral-950">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+          <span className="marca-texto-azul text-xs font-semibold uppercase tracking-wide">
             En vivo
           </span>
           <span className="flex items-center gap-1.5 rounded-full bg-gold-100 px-2.5 py-1 text-xs font-semibold text-gold-700 dark:bg-gold-950 dark:text-gold-400">
@@ -95,7 +92,7 @@ function HeroVisual() {
         </div>
 
         <div className="mt-4 flex items-center gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-gold-100 to-neutral-100 dark:from-gold-950 dark:to-neutral-800">
+          <div className="marca-fondo-azul flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl">
             <svg
               width="30"
               height="30"

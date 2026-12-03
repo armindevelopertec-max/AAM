@@ -33,7 +33,7 @@ export default function EscenarioFiltro() {
           onClick={() => setEscenario(op.key)}
           className={`rounded-full px-4 py-2 text-sm font-medium transition ${
             escenario === op.key
-              ? "bg-gold-600 text-white"
+              ? "marca-fondo-rojo marca-texto-rojo"
               : "border border-neutral-300 text-neutral-600 hover:border-neutral-400 dark:border-neutral-700 dark:text-neutral-300"
           }`}
         >

@@ -257,6 +257,45 @@ const baseHeaders: Record<string, string> = {
   "Content-Type": "application/json",
 };
 
+/**
+ * Extrae el mensaje de error de una respuesta fallida.
+ *
+ * El backend puede responder con JSON ({ message }) o con texto plano
+ * ("Internal Server Error" cuando NestJS revienta, o el HTML de error del
+ * proxy). Antes se hacia JSON.parse(body) a pelo y eso tiraba
+ * "Unexpected token 'I'" al visitante, tapando el error real.
+ */
+function errorMessage(body: string, fallback: string): string {
+  const texto = body.trim();
+  if (!texto) return fallback;
+  try {
+    const parsed = JSON.parse(texto) as { message?: string | string[] };
+    if (Array.isArray(parsed.message)) return parsed.message.join(", ");
+    if (typeof parsed.message === "string" && parsed.message) return parsed.message;
+  } catch {
+    // No es JSON: se usa el texto plano, recortado.
+  }
+  // Si viene HTML (proxy o pagina de error), se muestra el status.
+  if (texto.startsWith("<")) return fallback;
+  return texto.length > 300 ? `${texto.slice(0, 300)}…` : texto;
+}
+
+/**
+ * Mensaje para el visitante cuando el backend no responde.
+ * El proxy de Next devuelve "Internal Server Error" en texto plano cuando
+ * la API esta caida, asi que se traduce a algo entendible.
+ */
+export function friendlyError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (/internal server error|bad gateway|service unavailable|gateway time-?out/i.test(raw)) {
+    return "El servidor no está disponible en este momento. Intentá de nuevo en unos minutos.";
+  }
+  if (/failed to fetch|networkerror|load failed|econnrefused/i.test(raw)) {
+    return "No pudimos conectar con el servidor. Revisá tu conexión e intentá de nuevo.";
+  }
+  return raw;
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const token = getToken();
   const res = await fetch(`${API_URL}${url}`, {
@@ -269,11 +308,15 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const body = await res.text();
-    const message = body ? JSON.parse(body).message : res.statusText;
-    throw new Error(message);
+    throw new Error(errorMessage(body, res.statusText || "Error en la solicitud"));
   }
   const text = await res.text();
-  return text ? JSON.parse(text) : (undefined as T);
+  if (!text) return undefined as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error("Respuesta inválida del servidor");
+  }
 }
 
 export async function getProducts(
@@ -350,8 +393,7 @@ export async function uploadProductImage(
   });
   if (!res.ok) {
     const body = await res.text();
-    const message = body ? JSON.parse(body).message : res.statusText;
-    throw new Error(message);
+    throw new Error(errorMessage(body, res.statusText || "Error en la solicitud"));
   }
   return res.json();
 }
@@ -811,8 +853,7 @@ export async function uploadKitImage(id: string, file: File): Promise<Kit> {
   });
   if (!res.ok) {
     const body = await res.text();
-    const message = body ? JSON.parse(body).message : res.statusText;
-    throw new Error(message);
+    throw new Error(errorMessage(body, res.statusText || "Error en la solicitud"));
   }
   return res.json();
 }
@@ -932,8 +973,7 @@ export async function uploadCatalogoImagenes(
   });
   if (!res.ok) {
     const body = await res.text();
-    const message = body ? JSON.parse(body).message : res.statusText;
-    throw new Error(message);
+    throw new Error(errorMessage(body, res.statusText || "Error en la solicitud"));
   }
   return res.json();
 }
@@ -1110,8 +1150,7 @@ export async function uploadScrapedImages(
   });
   if (!res.ok) {
     const body = await res.text();
-    const message = body ? JSON.parse(body).message : res.statusText;
-    throw new Error(message);
+    throw new Error(errorMessage(body, res.statusText || "Error en la solicitud"));
   }
   return res.json();
 }

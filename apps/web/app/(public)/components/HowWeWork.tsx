@@ -22,7 +22,7 @@ export default function HowWeWork() {
     <section className="border-t border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-950">
       <div className="mx-auto max-w-6xl px-4 py-16">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="marcas-texto text-3xl font-bold">Cómo trabajamos</h2>
+          <h2 className="text-3xl font-bold">Cómo <span className="marca-texto-azul">trabajamos</span></h2>
           <p className="mt-3 text-neutral-600 dark:text-neutral-400">
             Cuatro pasos simples para pasar de la duda a un sistema funcionando.
           </p>

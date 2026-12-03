@@ -33,7 +33,7 @@ export default function ContactForm({ conEncabezado = true }: { conEncabezado?: 
       setFormData({ name: "", email: "", phone: "", message: "", type: "instalacion" });
     } catch (err) {
       setStatus("error");
-      setErrorMessage(err instanceof Error ? err.message : "Error al enviar el formulario");
+      setErrorMessage(friendlyError(err) || "Error al enviar el formulario");
     }
   };
 
@@ -48,7 +48,7 @@ export default function ContactForm({ conEncabezado = true }: { conEncabezado?: 
       <div className="mx-auto max-w-xl">
         {conEncabezado && (
           <div className="text-center mb-8">
-            <h2 className="marcas-texto text-3xl font-bold">Contáctanos</h2>
+            <h2 className="text-3xl font-bold">Contáctanos</h2>
             <p className="mt-2 text-neutral-600 dark:text-neutral-400">
               ¿Interesado en un kit? ¿Necesitas instalación? Escríbenos y te responderemos a la brevedad.
             </p>

@@ -110,14 +110,57 @@
   );
 }
 
-/* Filete con los colores de marca (subtitulos, separadores). */
-.marcas-filo {
-  background-image: linear-gradient(
-    90deg,
-    var(--color-marca-dahua),
-    var(--color-marca-imou) 45%,
-    var(--color-marca-dimax)
-  );
+/*
+ * Textos de acento por marca. El azul (Dimax) y el rojo (Dahua) se usan
+ * para rotular cada bloque; el naranja (Imou) para los intermedios.
+ */
+.marca-texto-azul {
+  color: var(--color-marca-dimax-texto);
+}
+
+[data-theme="dark"] .marca-texto-azul {
+  color: var(--color-marca-dimax-texto-dark);
+}
+
+.marca-texto-rojo {
+  color: var(--color-marca-dahua-texto);
+}
+
+[data-theme="dark"] .marca-texto-rojo {
+  color: var(--color-marca-dahua-texto-dark);
+}
+
+.marca-texto-naranja {
+  color: var(--color-marca-imou-texto);
+}
+
+[data-theme="dark"] .marca-texto-naranja {
+  color: var(--color-marca-imou-texto-dark);
+}
+
+/* Fondo suave de marca para insignias y etiquetas. */
+.marca-fondo-azul {
+  background-color: var(--color-marca-dimax-tint);
+}
+
+[data-theme="dark"] .marca-fondo-azul {
+  background-color: var(--color-marca-dimax-tint-dark);
+}
+
+.marca-fondo-rojo {
+  background-color: var(--color-marca-dahua-tint);
+}
+
+[data-theme="dark"] .marca-fondo-rojo {
+  background-color: var(--color-marca-dahua-tint-dark);
+}
+
+.marca-fondo-naranja {
+  background-color: var(--color-marca-imou-tint);
+}
+
+[data-theme="dark"] .marca-fondo-naranja {
+  background-color: var(--color-marca-imou-tint-dark);
 }
 
 @keyframes marquee-scroll {

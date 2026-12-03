@@ -9,6 +9,7 @@ import {
   type PublicCatalogItem,
 } from "../../lib/api";
 import { useQuoteCart } from "./QuoteCartProvider";
+import { friendlyError } from "../lib/api";
 import { marcaColorClass } from "../lib/marcaColor";
 
 export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?: boolean }) {
@@ -32,7 +33,7 @@ export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?
       })
       .catch((err) => {
         if (active)
-          setError(err instanceof Error ? err.message : "Error al cargar el catálogo");
+          setError(friendlyError(err) || "Error al cargar el catálogo");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -61,7 +62,7 @@ export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?
       <div className="mx-auto max-w-6xl px-4 py-16">
         {conEncabezado && (
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="marcas-texto text-3xl font-bold">Catálogo técnico</h2>
+            <h2 className="text-3xl font-bold">Catálogo <span className="marca-texto-azul">técnico</span></h2>
             <p className="mt-3 text-neutral-600 dark:text-neutral-400">
               Equipos que puedes sumar a tu consulta. Sin precios: arma tu lista
               y te cotizamos según tu proyecto.
@@ -137,7 +138,7 @@ export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?
                       </div>
                     )}
                     {item.recomendado && (
-                      <span className="absolute left-3 top-3 rounded-full bg-gold-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+                      <span className="marca-fondo-rojo marca-texto-rojo absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide">
                         Recomendado
                       </span>
                     )}
@@ -161,7 +162,7 @@ export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?
                             key={b}
                             className="flex items-start gap-1.5 text-xs text-neutral-600 dark:text-neutral-400"
                           >
-                            <span className="mt-0.5 text-gold-700 dark:text-gold-400">
+                            <span className="marca-texto-azul mt-0.5">
                               ✓
                             </span>
                             {b}
