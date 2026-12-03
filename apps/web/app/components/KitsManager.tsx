@@ -14,14 +14,20 @@ import {
   getProductImageUrl,
   getQuote,
   getSale,
+  updateKit,
   type Kit,
   type Product,
   type Quote,
   type Sale,
 } from "../lib/api";
 
-type SeedData = {
-  items: Array<{
+const ESCENARIOS = [
+  { key: "hogar", label: "Hogar" },
+  { key: "negocio", label: "Negocio" },
+  { key: "exterior", label: "Exterior" },
+];
+
+type SeedData = {  items: Array<{
     productId: number | null;
     fuente: string | null;
     name: string;
@@ -251,6 +257,27 @@ export default function KitsManager() {
     [],
   );
 
+  // Etiquetas de "tipo de lugar" que usa la web pública para filtrar kits.
+  const toggleEscenario = useCallback(
+    async (target: Kit, escenario: string) => {
+      const actuales = target.escenarios ?? [];
+      const nuevos = actuales.includes(escenario)
+        ? actuales.filter((e) => e !== escenario)
+        : [...actuales, escenario];
+      try {
+        const updated = await updateKit(target.id, { escenarios: nuevos });
+        setKits((current) =>
+          current.map((k) => (k.id === target.id ? updated : k)),
+        );
+      } catch (err) {
+        setListError(
+          err instanceof Error ? err.message : "Error al guardar los escenarios",
+        );
+      }
+    },
+    [],
+  );
+
   return (
     <div className="flex w-full flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -339,6 +366,30 @@ export default function KitsManager() {
                       Costo proveedor: {formatMoney(costoProveedor)}
                     </p>
                   )}
+
+                  <div className="pt-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
+                      Visible en la web pública para
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {ESCENARIOS.map((esc) => {
+                        const activo = (item.escenarios ?? []).includes(esc.key);
+                        return (
+                          <button
+                            key={esc.key}
+                            onClick={() => void toggleEscenario(item, esc.key)}
+                            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                              activo
+                                ? "border-green-600 bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400"
+                                : "border-neutral-300 text-neutral-500 hover:border-neutral-400 dark:border-neutral-700"
+                            }`}
+                          >
+                            {esc.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                   <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-2">
                     <span className="text-base font-bold text-green-600 dark:text-green-400">
                       {formatMoney(kitTotal(item), item.items[0]?.moneda ?? "BOB")}

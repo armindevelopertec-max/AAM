@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { getPublicKits, formatMoney, getKitImageUrl, type Kit } from "../../lib/api";
+import { useQuoteCart } from "./QuoteCartProvider";
 
 export default function PublicKits() {
+  const { addItem, setOpen, escenario } = useQuoteCart();
   const [kits, setKits] = useState<Kit[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -21,22 +24,48 @@ export default function PublicKits() {
       .finally(() => {
         if (active) setLoading(false);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   const kitTotal = (kit: Kit) =>
     kit.priceOverride != null && kit.priceOverride > 0 ? kit.priceOverride : kit.subtotal;
 
+  // Si el kit no tiene etiquetas, se muestra siempre (no queda fuera del filtro).
+  const visibles = escenario
+    ? kits.filter(
+        (kit) =>
+          !kit.escenarios ||
+          kit.escenarios.length === 0 ||
+          kit.escenarios.includes(escenario),
+      )
+    : kits;
+
+  const agregar = (kit: Kit) => {
+    addItem({
+      tipo: "kit",
+      refId: kit.id,
+      nombre: kit.name,
+      sku: kit.items[0]?.sku ?? "",
+      cantidad: 1,
+      imagenUrl: kit.imageUrl ?? undefined,
+    });
+    setOpen(true);
+  };
+
   if (loading) {
     return (
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 animate-pulse">
+          <div
+            key={i}
+            className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white animate-pulse dark:border-neutral-800 dark:bg-neutral-900"
+          >
             <div className="h-40 bg-neutral-200 dark:bg-neutral-800" />
             <div className="flex flex-1 flex-col gap-1.5 p-4">
-              <div className="h-4 bg-neutral-200 rounded w-3/4 dark:bg-neutral-800" />
-              <div className="h-4 bg-neutral-200 rounded w-1/2 dark:bg-neutral-800" />
-              <div className="mt-auto h-6 bg-neutral-200 rounded w-1/4 dark:bg-neutral-800" />
+              <div className="h-4 w-3/4 rounded bg-neutral-200 dark:bg-neutral-800" />
+              <div className="h-4 w-1/2 rounded bg-neutral-200 dark:bg-neutral-800" />
             </div>
           </div>
         ))}
@@ -62,20 +91,35 @@ export default function PublicKits() {
     );
   }
 
+  if (visibles.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-neutral-300 py-16 text-center dark:border-neutral-700">
+        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          No hay kits cargados para este tipo de lugar. Puedes armar tu consulta
+          con los equipos sueltos del catálogo técnico.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {kits.map((kit) => {
+      {visibles.map((kit) => {
         const total = kitTotal(kit);
         const currency = kit.items[0]?.moneda ?? "BOB";
         const hasFixedPrice = kit.priceOverride != null && kit.priceOverride > 0;
         const imageUrl = getKitImageUrl(kit.imageUrl);
+        const unidades = kit.items.reduce(
+          (sum, it) => sum + (it.unidad === "metro" ? 1 : it.quantity),
+          0,
+        );
 
         return (
           <article
             key={kit.id}
             className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white transition-shadow hover:shadow-lg dark:border-neutral-800 dark:bg-neutral-900"
           >
-<div className="relative h-40 w-full overflow-hidden">
+            <div className="relative h-40 w-full overflow-hidden">
               {imageUrl ? (
                 <Image
                   src={imageUrl}
@@ -90,7 +134,8 @@ export default function PublicKits() {
                 </div>
               )}
             </div>
-            <div className="flex flex-1 flex-col gap-1.5 p-4">
+
+            <div className="flex flex-1 flex-col gap-2 p-4">
               <div className="flex items-start justify-between gap-2">
                 <h3 className="text-base font-bold leading-tight">{kit.name}</h3>
                 {hasFixedPrice && (
@@ -99,15 +144,20 @@ export default function PublicKits() {
                   </span>
                 )}
               </div>
+
               {kit.description && (
-                <p className="line-clamp-2 text-xs text-neutral-500 dark:text-neutral-400">
+                <p className="line-clamp-3 text-sm text-neutral-600 dark:text-neutral-400">
                   {kit.description}
                 </p>
               )}
-              <p className="text-xs text-neutral-400">
-                {kit.items.length} {kit.items.length === 1 ? "producto" : "productos"}
+
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                Incluye {unidades} {unidades === 1 ? "equipo" : "equipos"} ·{" "}
+                {kit.items.length}{" "}
+                {kit.items.length === 1 ? "producto" : "productos"}
               </p>
-              <div className="mt-auto flex items-end justify-between gap-2 pt-2">
+
+              <div className="mt-auto flex items-end justify-between gap-2 pt-3">
                 <span className="text-lg font-bold text-green-600 dark:text-green-400">
                   {formatMoney(total, currency)}
                 </span>
@@ -116,6 +166,21 @@ export default function PublicKits() {
                     {formatMoney(kit.subtotal, currency)}
                   </span>
                 )}
+              </div>
+
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <button
+                  onClick={() => agregar(kit)}
+                  className="flex-1 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700"
+                >
+                  Agregar a mi consulta
+                </button>
+                <Link
+                  href={`/kits/${kit.id}`}
+                  className="rounded-lg border border-neutral-300 px-4 py-2 text-center text-sm font-semibold transition hover:border-neutral-400 dark:border-neutral-700"
+                >
+                  Ver detalle
+                </Link>
               </div>
             </div>
           </article>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { formatMoney, getKitImageUrl, getProductImageUrl, type Kit, type KitItem } from "../../lib/api";
+import { useQuoteCart } from "./QuoteCartProvider";
 
 interface PublicKitDetailProps {
   kit: Kit;
@@ -11,6 +12,19 @@ interface PublicKitDetailProps {
 
 export default function PublicKitDetail({ kit, itemImages }: PublicKitDetailProps) {
   const kitImageUrl = getKitImageUrl(kit.imageUrl);
+  const { addItem, setOpen } = useQuoteCart();
+
+  const agregar = () => {
+    addItem({
+      tipo: "kit",
+      refId: kit.id,
+      nombre: kit.name,
+      sku: kit.items[0]?.sku ?? "",
+      cantidad: 1,
+      imagenUrl: kit.imageUrl ?? undefined,
+    });
+    setOpen(true);
+  };
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
@@ -120,16 +134,22 @@ export default function PublicKitDetail({ kit, itemImages }: PublicKitDetailProp
       </section>
 
       {/* CTA */}
-      <div className="mt-12 text-center">
+      <div className="mt-12 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+        <button
+          onClick={agregar}
+          className="inline-flex items-center justify-center gap-2 rounded-md bg-green-600 px-6 py-3 font-semibold text-white transition hover:bg-green-700"
+        >
+          Agregar a mi consulta
+        </button>
         <Link
           href="/#contacto"
-          className="inline-flex items-center gap-2 rounded-md bg-neutral-900 px-6 py-3 text-white font-medium transition hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+          className="inline-flex items-center gap-2 rounded-md border border-neutral-300 px-6 py-3 font-medium text-neutral-900 transition hover:border-neutral-400 dark:border-neutral-700 dark:text-white"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
             <circle cx="12" cy="10" r="3" />
           </svg>
-          Solicitar Instalación / Cotización
+          Hablar con un asesor
         </Link>
       </div>
     </div>

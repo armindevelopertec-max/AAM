@@ -25,6 +25,7 @@ import { SaveScrapedProductsDto } from './dto/save-scraped-products.dto';
 import { ImportToPostgresDto } from './dto/import-to-postgres.dto';
 import { PatchPrecioDto } from './dto/patch-precio.dto';
 import { PatchProductoDto } from './dto/patch-product.dto';
+import { PatchPublicoDto } from './dto/patch-publico.dto';
 import { CreateManualProductDto } from './dto/create-manual-product.dto';
 import { FilesService } from '../files/files.service';
 import { AuditService } from '../audit/audit.service';
@@ -131,6 +132,29 @@ export class ScrapingController {
         precioRegular: producto.datosCrudos.precioRegular,
         precioProveedor: producto.datosCrudos.precioProveedor,
         stockCantidad: producto.datosCrudos.stockCantidad,
+      },
+    });
+    return producto;
+  }
+
+  @Patch('products/:id/publico')
+  async updatePublico(
+    @Param('id') id: string,
+    @Body() dto: PatchPublicoDto,
+    @CurrentUser() user: User,
+  ) {
+    const producto = await this.scrapingService.updatePublico(id, dto);
+    await this.audit.log({
+      storeId: user.storeId,
+      actorId: user.id,
+      actorName: user.name,
+      action: 'catalogo.publico',
+      entity: 'ScrapedProduct',
+      entityId: id,
+      details: {
+        nombre: producto.datosCrudos.nombre,
+        visibleEnWeb: producto.visibleEnWeb,
+        recomendado: producto.recomendado,
       },
     });
     return producto;

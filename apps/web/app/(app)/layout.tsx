@@ -1,33 +1,13 @@
-"use client";
+import type { Metadata } from "next";
+import AppShell from "../components/AppShell";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import Navbar from "../components/Navbar";
-import { CartProvider } from "../components/CartStore";
-import CartDock from "../components/CartDock";
-import { useAuth } from "../components/AuthProvider";
+// El panel interno no debe indexarse: es la parte privada de la tienda.
+// El layout es un Server Component (no puede ser "use client") para poder
+// exportar `metadata`.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false, nocache: true },
+};
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!loading && !user) {
-      router.replace("/login");
-    }
-  }, [user, loading, router]);
-
-  if (loading || !user) {
-    return null;
-  }
-
-  return (
-    <div className="flex min-h-full flex-1 flex-col">
-      <CartProvider>
-        <Navbar />
-        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-6 sm:px-6 sm:py-8">{children}</main>
-        <CartDock />
-      </CartProvider>
-    </div>
-  );
+  return <AppShell>{children}</AppShell>;
 }

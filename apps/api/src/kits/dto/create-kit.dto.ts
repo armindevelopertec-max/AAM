@@ -10,7 +10,6 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-
 export class CreateKitItemDto {
   @IsOptional()
   @IsInt()
@@ -50,6 +49,13 @@ export class CreateKitDto {
   @IsString()
   @MaxLength(500)
   description?: string;
+
+  /** Etiquetas de "tipo de lugar" para el filtrado de la web pública */
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(20, { each: true })
+  escenarios?: string[];
 
   @IsOptional()
   @IsNumber({ allowInfinity: false, allowNaN: false })

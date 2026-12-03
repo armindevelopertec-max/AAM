@@ -31,7 +31,7 @@ export default function CompanyInfo() {
   }
 
   return (
-    <section className="mx-auto max-w-5xl px-4 py-16">
+    <section id="contacto" className="mx-auto max-w-5xl px-4 py-16">
       <div className="grid gap-12 lg:grid-cols-2">
         <div>
           <h2 className="text-3xl font-bold">Quiénes Somos</h2>
@@ -51,13 +51,23 @@ export default function CompanyInfo() {
               {store?.phone && (
                 <div className="flex items-center gap-3">
                   <span className="text-xl">📞</span>
-                  <span>{store.phone}</span>
+                  <a
+                    href={`tel:${store.phone}`}
+                    className="transition hover:text-neutral-900 dark:hover:text-white"
+                  >
+                    {store.phone}
+                  </a>
                 </div>
               )}
               {store?.email && (
                 <div className="flex items-center gap-3">
                   <span className="text-xl">✉️</span>
-                  <span>{store.email}</span>
+                  <a
+                    href={`mailto:${store.email}`}
+                    className="transition hover:text-neutral-900 dark:hover:text-white"
+                  >
+                    {store.email}
+                  </a>
                 </div>
               )}
               {store?.address && (
@@ -65,6 +75,16 @@ export default function CompanyInfo() {
                   <span className="text-xl mt-1">📍</span>
                   <span>{store.address}</span>
                 </div>
+              )}
+              {store?.whatsapp && (
+                <a
+                  href={`https://wa.me/${store.whatsapp}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-2 rounded-lg bg-[#25D366] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1eb855]"
+                >
+                  Escribir por WhatsApp
+                </a>
               )}
             </div>
           </div>

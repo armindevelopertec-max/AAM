@@ -3,6 +3,14 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import PublicNavbar from "./components/PublicNavbar";
+import QuoteCartProvider from "./components/QuoteCartProvider";
+import QuoteCartDock from "./components/QuoteCartDock";
+import QuoteCartDrawer from "./components/QuoteCartDrawer";
+import {
+  StoreContactProvider,
+  WhatsAppButton,
+  useStoreContact,
+} from "./components/StoreContact";
 import { useAuth } from "../components/AuthProvider";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -20,14 +28,107 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   // publico vacio (sin <h1>, <nav>, <footer>...) hasta que hidrataba el
   // cliente. La redireccion de usuarios con sesion sigue siendo por effect.
   return (
-    <div className="flex min-h-full flex-1 flex-col">
-      <PublicNavbar />
-      <main className="flex w-full flex-1 flex-col">{children}</main>
-      <footer className="border-t border-neutral-200 bg-white py-8 dark:border-neutral-800 dark:bg-neutral-900">
-        <div className="mx-auto max-w-5xl px-4 text-center text-sm text-neutral-500 dark:text-neutral-400">
-          © {new Date().getFullYear()} SEGTECAM. Todos los derechos reservados.
+    <QuoteCartProvider>
+      <StoreContactProvider>
+        <div className="flex min-h-full flex-1 flex-col">
+          <PublicNavbar />
+          <main className="flex w-full flex-1 flex-col">{children}</main>
+          <PublicFooter />
+          <WhatsAppButton />
+          <QuoteCartDock />
+          <QuoteCartDrawer />
         </div>
-      </footer>
-    </div>
+      </StoreContactProvider>
+    </QuoteCartProvider>
+  );
+}
+
+function PublicFooter() {
+  const { store, whatsappUrl } = useStoreContact();
+
+  return (
+    <footer className="border-t border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <p className="text-lg font-bold">SEGTECAM</p>
+          <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+            {store?.subtitle ??
+              "Sistemas de videovigilancia, alarmas y control de acceso."}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-sm font-semibold">Navegación</p>
+          <ul className="mt-3 space-y-2 text-sm text-neutral-600 dark:text-neutral-400">
+            <li>
+              <a href="/#tipo-de-lugar" className="transition hover:text-neutral-900 dark:hover:text-white">
+                Qué necesitas
+              </a>
+            </li>
+            <li>
+              <a href="/#kits" className="transition hover:text-neutral-900 dark:hover:text-white">
+                Kits listos para instalar
+              </a>
+            </li>
+            <li>
+              <a href="/#catalogo" className="transition hover:text-neutral-900 dark:hover:text-white">
+                Catálogo técnico
+              </a>
+            </li>
+            <li>
+              <a href="/#contacto" className="transition hover:text-neutral-900 dark:hover:text-white">
+                Contacto
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <p className="text-sm font-semibold">Contacto</p>
+          <ul className="mt-3 space-y-2 text-sm text-neutral-600 dark:text-neutral-400">
+            {whatsappUrl && (
+              <li>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition hover:text-neutral-900 dark:hover:text-white"
+                >
+                  WhatsApp
+                </a>
+              </li>
+            )}
+            {store?.phone && (
+              <li>
+                <a href={`tel:${store.phone}`} className="transition hover:text-neutral-900 dark:hover:text-white">
+                  {store.phone}
+                </a>
+              </li>
+            )}
+            {store?.email && (
+              <li>
+                <a href={`mailto:${store.email}`} className="transition hover:text-neutral-900 dark:hover:text-white">
+                  {store.email}
+                </a>
+              </li>
+            )}
+            {store?.address && <li>{store.address}</li>}
+          </ul>
+        </div>
+
+        <div>
+          <p className="text-sm font-semibold">Horario</p>
+          <ul className="mt-3 space-y-1 text-sm text-neutral-600 dark:text-neutral-400">
+            <li>Lunes a viernes: 08:00 - 18:00</li>
+            <li>Sábados: 09:00 - 13:00</li>
+            <li>Domingos: cerrado</li>
+          </ul>
+        </div>
+      </div>
+
+      <div className="border-t border-neutral-200 py-6 text-center text-sm text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+        © {new Date().getFullYear()} SEGTECAM. Todos los derechos reservados.
+      </div>
+    </footer>
   );
 }

@@ -12,6 +12,7 @@ const links: NavLink[] = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/pos", label: "POS" },
   { href: "/quotes", label: "Cotizaciones" },
+  { href: "/solicitudes", label: "Solicitudes" },
   { href: "/kits", label: "Kits" },
   { href: "/seguimiento", label: "Seguimiento" },
   { href: "/products", label: "Catálogo" },

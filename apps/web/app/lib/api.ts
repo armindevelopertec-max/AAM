@@ -144,6 +144,8 @@ export type Kit = {
   imageKey: string | null;
   imageUrl: string | null;
   priceOverride: number | null;
+  /** Etiquetas de "tipo de lugar": hogar | negocio | exterior */
+  escenarios: string[];
   items: KitItem[];
   subtotal: number;
   createdAt: string;
@@ -216,6 +218,12 @@ export type ScrapedProduct = {
   }[];
   descartado: boolean;
   notas: string;
+  /** Visible en el catálogo público de la web */
+  visibleEnWeb?: boolean;
+  /** Destacado como recomendado en la web pública */
+  recomendado?: boolean;
+  /** 3 beneficios en lenguaje sencillo para el visitante */
+  beneficios?: string[];
 };
 
 export type ScrapingStats = {
@@ -689,6 +697,7 @@ export async function createKit(input: {
   name: string;
   description?: string;
   priceOverride?: number;
+  escenarios?: string[];
   items: KitItemInput[];
 }): Promise<Kit> {
   return request("/kits", {
@@ -703,6 +712,7 @@ export async function updateKit(
     name: string;
     description: string | null;
     priceOverride: number | null;
+    escenarios: string[];
     items: KitItemInput[];
   }>,
 ): Promise<Kit> {
@@ -982,6 +992,20 @@ export async function updateScrapedPrecio(
   });
 }
 
+export async function updateScrapedPublico(
+  id: string,
+  data: {
+    visibleEnWeb?: boolean;
+    recomendado?: boolean;
+    beneficios?: string[];
+  },
+): Promise<ScrapedProduct> {
+  return request(`/scraping/products/${id}/publico`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+}
+
 export async function deleteScrapedProduct(id: string): Promise<void> {
   await request(`/scraping/products/${id}`, { method: "DELETE" });
 }
@@ -1152,6 +1176,8 @@ export interface PublicStoreInfo {
   address?: string;
   description?: string;
   subtitle?: string;
+  /** Número internacional para enlaces de WhatsApp (wa.me). */
+  whatsapp?: string;
 }
 
 export interface ContactFormInput {
@@ -1180,4 +1206,114 @@ export async function submitContactForm(input: ContactFormInput): Promise<Contac
     method: 'POST',
     body: JSON.stringify(input),
   });
+}
+
+// --- Catálogo técnico público (sin precios) ---
+
+export type CatalogGroup = "camaras" | "alarmas" | "acceso" | "accesorios";
+
+export type PublicCatalogItem = {
+  id: string;
+  sku: string;
+  nombre: string;
+  descripcion: string | null;
+  marca: string | null;
+  imagenUrl: string | null;
+  grupo: CatalogGroup;
+  recomendado: boolean;
+  beneficios: string[];
+  /** Origen del catálogo maestro (para resolver el producto al cotizar) */
+  fuente: string;
+  /** idExterno del producto en el catálogo maestro */
+  productId: number;
+};
+
+export type PublicCatalog = {
+  grupos: Array<{ key: CatalogGroup; label: string }>;
+  items: PublicCatalogItem[];
+};
+
+export async function getPublicCatalog(
+  grupo?: CatalogGroup,
+): Promise<PublicCatalog> {
+  const qs = grupo ? `?grupo=${encodeURIComponent(grupo)}` : "";
+  return request(`/public/catalogo${qs}`);
+}
+
+// --- Carrito de cotización / solicitudes ---
+
+export type SolicitudItemInput = {
+  tipo: "kit" | "producto";
+  refId: string;
+  nombre: string;
+  sku?: string;
+  cantidad: number;
+  fuente?: string;
+  productId?: number;
+  imagenUrl?: string;
+};
+
+export type SolicitudInput = {
+  nombre: string;
+  telefono: string;
+  email?: string;
+  tipoLugar: "hogar" | "negocio" | "exterior" | "otro";
+  tieneWifi?: boolean;
+  zona: string;
+  mensaje?: string;
+  items: SolicitudItemInput[];
+};
+
+export type Solicitud = {
+  id: string;
+  storeId: string;
+  nombre: string;
+  telefono: string;
+  email: string | null;
+  tipoLugar: string;
+  tieneWifi: boolean | null;
+  zona: string;
+  mensaje: string | null;
+  items: unknown;
+  estado: "nueva" | "en_revision" | "cotizada" | "descartada";
+  notas: string | null;
+  quoteId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export async function createSolicitud(
+  input: SolicitudInput,
+): Promise<{ id: string; message: string }> {
+  return request("/public/solicitudes", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function getSolicitudes(params?: {
+  estado?: string;
+  search?: string;
+}): Promise<Solicitud[]> {
+  const search = new URLSearchParams();
+  if (params?.estado) search.set("estado", params.estado);
+  if (params?.search) search.set("search", params.search);
+  const qs = search.toString();
+  return request(`/solicitudes${qs ? `?${qs}` : ""}`);
+}
+
+export async function updateSolicitud(
+  id: string,
+  input: { estado?: Solicitud["estado"]; notas?: string },
+): Promise<Solicitud> {
+  return request(`/solicitudes/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function createQuoteFromSolicitud(
+  id: string,
+): Promise<Quote> {
+  return request(`/solicitudes/${id}/cotizacion`, { method: "POST" });
 }

@@ -3,10 +3,20 @@
 import Link from "next/link";
 import { useTheme } from "../../components/ThemeProvider";
 import { useEffect, useState } from "react";
+import { useQuoteCart } from "./QuoteCartProvider";
+
+const LINKS = [
+  { href: "/#tipo-de-lugar", label: "Qué necesitas" },
+  { href: "/#kits", label: "Kits" },
+  { href: "/#catalogo", label: "Catálogo" },
+  { href: "/#contacto", label: "Contacto" },
+];
 
 export default function PublicNavbar() {
   const { preference, cycle } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const { count, setOpen } = useQuoteCart();
 
   useEffect(() => {
     setMounted(true);
@@ -19,32 +29,99 @@ export default function PublicNavbar() {
   };
 
   return (
-    <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/80">
-      <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-3">
+    <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/80">
+      <nav className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-3">
         <Link href="/" className="text-xl font-bold" onClick={() => setMounted(true)}>
           SEGTECAM
         </Link>
-        <div className="hidden items-center gap-4 md:flex">
+
+        <div className="hidden items-center gap-6 md:flex">
+          {LINKS.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className="text-sm font-medium text-neutral-600 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
+            >
+              {link.label}
+            </a>
+          ))}
+        </div>
+
+        <div className="hidden items-center gap-3 md:flex">
+          {count > 0 && (
+            <button
+              onClick={() => setOpen(true)}
+              className="rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-green-700"
+            >
+              Tu lista ({count})
+            </button>
+          )}
           <Link
             href="/login"
             className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium transition hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-500"
           >
-            Acceso Administradores
+            Acceso administradores
           </Link>
           <ThemeToggle mounted={mounted} preference={preference} cycle={cycle} labels={labels} />
         </div>
+
         <button
           className="md:hidden"
-          onClick={() => {}}
+          onClick={() => setMenuAbierto((v) => !v)}
           aria-label="Menú"
+          aria-expanded={menuAbierto}
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <line x1="4" y1="6" x2="20" y2="6" />
-            <line x1="4" y1="12" x2="20" y2="12" />
-            <line x1="4" y1="18" x2="20" y2="18" />
+            {menuAbierto ? (
+              <>
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </>
+            ) : (
+              <>
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+              </>
+            )}
           </svg>
         </button>
       </nav>
+
+      {menuAbierto && (
+        <div className="border-t border-neutral-200 bg-white px-6 py-4 md:hidden dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="flex flex-col gap-3">
+            {LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={() => setMenuAbierto(false)}
+                className="text-sm font-medium text-neutral-700 dark:text-neutral-300"
+              >
+                {link.label}
+              </a>
+            ))}
+            {count > 0 && (
+              <button
+                onClick={() => {
+                  setMenuAbierto(false);
+                  setOpen(true);
+                }}
+                className="self-start rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white"
+              >
+                Tu lista ({count})
+              </button>
+            )}
+            <Link
+              href="/login"
+              onClick={() => setMenuAbierto(false)}
+              className="self-start rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
+            >
+              Acceso administradores
+            </Link>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

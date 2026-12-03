@@ -41,6 +41,7 @@ export class KitsService {
         name: createKitDto.name,
         description: createKitDto.description ?? null,
         priceOverride: createKitDto.priceOverride ?? null,
+        escenarios: this.normalizeEscenarios(createKitDto.escenarios),
         items: { create: items },
       },
       include: { items: true },
@@ -110,6 +111,9 @@ export class KitsService {
           ...(updateKitDto.priceOverride === null
             ? { priceOverride: null }
             : {}),
+          ...(updateKitDto.escenarios !== undefined
+            ? { escenarios: this.normalizeEscenarios(updateKitDto.escenarios) }
+            : {}),
           ...(items ? { items: { create: items } } : {}),
         },
         include: { items: true },
@@ -166,6 +170,15 @@ export class KitsService {
   async getImageKey(id: string): Promise<string | null> {
     const kit = await this.prisma.kit.findUnique({ where: { id } });
     return kit?.imageKey ?? null;
+  }
+
+  /** Normaliza las etiquetas de "tipo de lugar" permitidas en la web pública. */
+  private normalizeEscenarios(escenarios?: string[]): string[] {
+    const permitidos = new Set(['hogar', 'negocio', 'exterior']);
+    if (!Array.isArray(escenarios)) return [];
+    return [...new Set(escenarios.map((e) => e.trim().toLowerCase()))].filter((e) =>
+      permitidos.has(e),
+    );
   }
 
   /** Resuelve las líneas contra el catálogo maestro (Mongo) y genera el snapshot. */

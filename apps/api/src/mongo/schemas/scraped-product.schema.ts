@@ -69,6 +69,19 @@ export class ScrapedProduct {
 
   @Prop({ default: '' })
   notas!: string;
+
+  // --- Campos de la web pública (catálogo técnico sin precios) ---
+  /** El equipo se muestra en el catálogo público de segtecam.space */
+  @Prop({ default: false })
+  visibleEnWeb!: boolean;
+
+  /** Se destaca como "recomendado" en el catálogo público */
+  @Prop({ default: false })
+  recomendado!: boolean;
+
+  /** 3 beneficios en lenguaje sencillo para el visitante */
+  @Prop({ type: [String], default: [] })
+  beneficios!: string[];
 }
 
 export const ScrapedProductSchema =
