@@ -1,57 +1,83 @@
-import PublicKits from "./components/PublicKits";
-import CompanyInfo from "./components/CompanyInfo";
-import ContactForm from "./components/ContactForm";
+import type { Metadata } from "next";
+import Hero from "./components/Hero";
+import BrandsCarousel from "./components/BrandsCarousel";
+import HowWeWork from "./components/HowWeWork";
+import { SITE_URL } from "../sitemap";
+
+export const metadata: Metadata = {
+  title: "Videovigilancia, alarmas y control de acceso",
+  description:
+    "Protege tu casa o negocio con videovigilancia y alarmas. Kits listos para instalar, equipos con garantía y arma tu cotización en minutos.",
+  alternates: { canonical: SITE_URL },
+};
+
+const SECCIONES = [
+  {
+    href: "/necesidades",
+    titulo: "Qué necesitas",
+    texto:
+      "Dinos qué quieres proteger: hogar, tienda u oficina, o un espacio exterior. Te guiamos al equipo correcto.",
+    cta: "Elegir mi caso",
+  },
+  {
+    href: "/kits",
+    titulo: "Kits",
+    texto:
+      "Paquetes completos de cámaras, grabador y disco duro, listos para instalar con el cableado incluido.",
+    cta: "Ver kits",
+  },
+  {
+    href: "/catalogo",
+    titulo: "Catálogo",
+    texto:
+      "Equipos sueltos para armar tu consulta: cámaras IP, DVR, NVR, discos duros y accesorios.",
+    cta: "Ver catálogo",
+  },
+  {
+    href: "/contacto",
+    titulo: "Contacto",
+    texto:
+      "Cuéntanos tu proyecto y te enviamos una cotización detallada con materiales e instalación.",
+    cta: "Pedir cotización",
+  },
+];
 
 export default function PublicHomePage() {
   return (
     <div className="flex flex-col">
-      {/* Hero Section */}
-      <section className="relative mx-auto max-w-5xl px-4 py-20 sm:py-32">
-        <div className="mx-auto max-w-3xl text-center">
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-            Soluciones Integrales en <span className="text-green-600 dark:text-green-400">Seguridad Electrónica</span>
-          </h1>
-          <p className="mt-6 text-lg text-neutral-600 dark:text-neutral-400">
-            Kits completos de CCTV, control de acceso y networking. Precios finales, sin sorpresas.
-            La instalación se cotiza por separado según tu proyecto.
+      <Hero />
+
+      <section className="mx-auto max-w-6xl px-4 py-16">
+        <div className="mx-auto max-w-2xl text-center">
+          <h2 className="text-3xl font-bold">Empieza por <span className="marca-texto-rojo">donde quieras</span></h2>
+          <p className="mt-3 text-neutral-600 dark:text-neutral-400">
+            Cada sección tiene su propia página, con el mismo menú y la misma
+            lista de cotización siempre a mano.
           </p>
-          <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+        </div>
+
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {SECCIONES.map((s) => (
             <a
-              href="#kits"
-              className="rounded-md bg-neutral-900 px-6 py-3 text-white font-medium transition hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+              key={s.href}
+              href={s.href}
+              className="group flex flex-col rounded-2xl border border-neutral-200 bg-white p-6 transition hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700"
             >
-              Ver Kits Disponibles
+              <h3 className="text-lg font-bold">{s.titulo}</h3>
+              <p className="mt-2 flex-1 text-sm text-neutral-600 dark:text-neutral-400">
+                {s.texto}
+              </p>
+              <span className="marca-texto-azul mt-5 text-sm font-semibold">
+                {s.cta} →
+              </span>
             </a>
-            <a
-              href="#contacto"
-              className="rounded-md border border-neutral-300 bg-white px-6 py-3 text-neutral-900 font-medium transition hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800"
-            >
-              Solicitar Instalación
-            </a>
-          </div>
+          ))}
         </div>
       </section>
 
-      {/* Kits Section */}
-      <section id="kits" className="mx-auto max-w-5xl px-4 py-16">
-        <div className="mb-10 text-center">
-          <h2 className="text-3xl font-bold">Kits Disponibles</h2>
-          <p className="mt-2 text-neutral-600 dark:text-neutral-400">
-            Equipos listos para instalar. Precios finales con IVA incluido.
-          </p>
-        </div>
-        <PublicKits />
-      </section>
+      <BrandsCarousel />
 
-      {/* Company Info Section */}
-      <section className="border-t border-neutral-200 dark:border-neutral-800">
-        <CompanyInfo />
-      </section>
-
-      {/* Contact Section */}
-      <section id="contacto" className="bg-neutral-50 dark:bg-neutral-900">
-        <ContactForm />
-      </section>
+      <HowWeWork />
     </div>
   );
 }

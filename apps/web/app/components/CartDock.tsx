@@ -270,6 +270,7 @@ export default function CartDock() {
     setKitImageUrl,
     resetKit,
     bumpKitRevision,
+    bumpDocuments,
     dockOpen,
     openDock,
     closeDock,
@@ -279,6 +280,35 @@ export default function CartDock() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // Los avisos se ocultan solos: el de éxito a los 3 s y el de error a los 6 s,
+  // para que no tapen el botón verde del POS ni queden pegados en pantalla.
+  const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const errorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showSuccess = useCallback((message: string) => {
+    if (successTimer.current) clearTimeout(successTimer.current);
+    setSuccess(message);
+    successTimer.current = setTimeout(() => setSuccess(null), 3000);
+  }, []);
+  const showError = useCallback((message: string) => {
+    if (errorTimer.current) clearTimeout(errorTimer.current);
+    setError(message);
+    errorTimer.current = setTimeout(() => setError(null), 6000);
+  }, []);
+  const clearSuccess = useCallback(() => {
+    if (successTimer.current) clearTimeout(successTimer.current);
+    setSuccess(null);
+  }, []);
+  const clearError = useCallback(() => {
+    if (errorTimer.current) clearTimeout(errorTimer.current);
+    setError(null);
+  }, []);
+  useEffect(() => {
+    return () => {
+      if (successTimer.current) clearTimeout(successTimer.current);
+      if (errorTimer.current) clearTimeout(errorTimer.current);
+    };
+  }, []);
   const [kitCoverFile, setKitCoverFile] = useState<File | null>(null);
   const [kitCoverPreview, setKitCoverPreview] = useState<string | null>(null);
   const kitCoverObjectUrl = useRef<string | null>(null);
@@ -671,14 +701,14 @@ export default function CartDock() {
   }, []);
 
   async function handleKitSave() {
-    setError(null);
-    setSuccess(null);
+    clearError();
+    clearSuccess();
     if (!kit.name.trim()) {
-      setError("El kit necesita un nombre");
+      showError("El kit necesita un nombre");
       return;
     }
     if (kit.lines.length === 0) {
-      setError("El kit debe incluir al menos un producto");
+      showError("El kit debe incluir al menos un producto");
       return;
     }
     setSaving(true);
@@ -701,7 +731,7 @@ export default function CartDock() {
         ? await updateKit(kit.editingId, payload)
         : await createKit(payload);
       if (kitCoverFile) await uploadKitImage(saved.id, kitCoverFile);
-      setSuccess(
+      showSuccess(
         kit.editingId
           ? "Kit actualizado"
           : `Kit "${saved.name}" creado por ${formatMoney(saved.subtotal, kitMoneda)}`,
@@ -712,7 +742,7 @@ export default function CartDock() {
       bumpKitRevision();
       closeDock();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al guardar el kit");
+      showError(err instanceof Error ? err.message : "Error al guardar el kit");
     } finally {
       setSaving(false);
     }
@@ -720,8 +750,8 @@ export default function CartDock() {
 
   // ── Acciones ──
   async function handlePosCheckout() {
-    setError(null);
-    setSuccess(null);
+    clearError();
+    clearSuccess();
     setSaving(true);
     try {
       const sale = await createSale({
@@ -743,7 +773,8 @@ export default function CartDock() {
               },
         ),
       });
-      setSuccess(`Venta ${sale.number} registrada por ${formatMoney(sale.total, posMoneda)}`);
+      showSuccess(`Venta Code ${sale.code ?? sale.followNumber ?? sale.number} registrada por ${formatMoney(sale.total, posMoneda)}`);
+      bumpDocuments();
       setPosLines([]);
       setPosClientId(null);
       setPosField("withInstallation", false);
@@ -757,15 +788,15 @@ export default function CartDock() {
       setPosField("maintenancePrice", "0");
       closeDock();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error desconocido");
+      showError(err instanceof Error ? err.message : "Error desconocido");
     } finally {
       setSaving(false);
     }
   }
 
   async function handleQuoteCreate() {
-    setError(null);
-    setSuccess(null);
+    clearError();
+    clearSuccess();
     setSaving(true);
     try {
       const q = await createQuote({
@@ -788,11 +819,12 @@ export default function CartDock() {
               },
         ),
       });
-      setSuccess(`Cotización ${q.number} creada por ${formatMoney(q.total, quoteMoneda)}`);
+      showSuccess(`Cotización Code ${q.code ?? q.followNumber ?? q.number} creada por ${formatMoney(q.total, quoteMoneda)}`);
+      bumpDocuments();
       resetQuote();
       closeDock();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error desconocido");
+      showError(err instanceof Error ? err.message : "Error desconocido");
     } finally {
       setSaving(false);
     }
@@ -854,7 +886,7 @@ export default function CartDock() {
         <button
           onClick={() => openDock("pos")}
           aria-label="Carrito POS"
-          className="relative flex h-14 items-center gap-2 rounded-full bg-green-600 px-4 text-white shadow-xl shadow-green-600/30 transition hover:bg-green-700 active:scale-95 dark:bg-green-600"
+          className="relative flex h-14 items-center gap-2 rounded-full bg-gold-600 px-4 text-white shadow-xl shadow-gold-600/30 transition hover:bg-gold-700 active:scale-95 dark:bg-gold-600"
         >
           <svg
             viewBox="0 0 24 24"
@@ -1130,13 +1162,19 @@ export default function CartDock() {
       />
 
       {error && (
-        <p className="fixed bottom-4 left-4 right-20 z-40 max-w-none rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600 sm:left-auto sm:bottom-6 sm:right-6 sm:max-w-sm dark:border-red-800 dark:bg-red-950 dark:text-red-400">
+        <p className="fixed bottom-24 left-4 right-4 z-[80] max-w-none rounded-lg border border-red-200 bg-white p-3 text-sm text-red-600 shadow-lg sm:left-auto sm:right-6 sm:max-w-sm dark:border-red-900 dark:bg-neutral-900 dark:text-red-400">
           {error}
         </p>
       )}
       {success && (
-        <p className="fixed bottom-4 left-4 right-20 z-40 max-w-none rounded-lg border border-green-200 bg-green-50 p-3 text-sm font-medium text-green-700 sm:left-auto sm:bottom-6 sm:right-6 sm:max-w-sm dark:border-green-800 dark:bg-green-950 dark:text-green-400">
-          {success}
+        <p className="fixed bottom-24 left-4 right-4 z-[80] flex max-w-none items-start gap-2 rounded-lg border border-gold-300 bg-white p-3 text-sm font-medium text-gold-700 shadow-lg sm:left-auto sm:right-6 sm:max-w-sm dark:border-gold-800 dark:bg-neutral-900 dark:text-gold-400">
+          <span
+            aria-hidden
+            className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-gold-600 text-[10px] font-bold text-white"
+          >
+            ✓
+          </span>
+          <span className="min-w-0">{success}</span>
         </p>
       )}
     </>

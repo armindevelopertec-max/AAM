@@ -1,15 +1,38 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useTheme } from "../../components/ThemeProvider";
+import { LogoLockup } from "../../components/BrandLogo";
 import { useEffect, useState } from "react";
+import { useQuoteCart } from "./QuoteCartProvider";
+
+const LINKS = [
+  { href: "/necesidades", label: "Qué necesitas" },
+  { href: "/kits", label: "Kits" },
+  { href: "/catalogo", label: "Catálogo" },
+  { href: "/contacto", label: "Contacto" },
+];
 
 export default function PublicNavbar() {
   const { preference, cycle } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [open, setOpen] = useState(false);
+  const { count, setOpen: setCartOpen } = useQuoteCart();
+  const pathname = usePathname();
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  // Cierra el menú móvil al cambiar de tamaño (vuelve a desktop).
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const onChange = () => {
+      if (mq.matches) setOpen(false);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, []);
 
   const labels: Record<string, string> = {
@@ -18,33 +41,142 @@ export default function PublicNavbar() {
     system: "Automático",
   };
 
+  const close = () => setOpen(false);
+
   return (
-    <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/80">
-      <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-3">
-        <Link href="/" className="text-xl font-bold" onClick={() => setMounted(true)}>
-          SEGTECAM
+    <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/85 backdrop-blur-md supports-[backdrop-filter]:bg-white/70 dark:border-neutral-800 dark:bg-neutral-950/85 dark:supports-[backdrop-filter]:bg-neutral-950/70">
+      {/* Filete dorado bajo la barra: marca la identidad sin recargar */}
+      <div
+        aria-hidden
+        className="h-0.5 w-full bg-gradient-to-r from-gold-600 via-gold-400 to-transparent"
+      />
+
+      <nav className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-3">
+        <Link
+          href="/"
+          className="group flex items-center gap-2.5 text-xl font-bold text-neutral-900 transition hover:opacity-90 dark:text-white"
+          onClick={() => setMounted(true)}
+        >
+          <LogoLockup />
         </Link>
-        <div className="hidden items-center gap-4 md:flex">
-          <Link
-            href="/login"
-            className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium transition hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-500"
-          >
-            Acceso Administradores
-          </Link>
+
+        <div className="hidden items-center gap-1 md:flex">
+          {LINKS.map((link) => {
+            const activo = pathname === link.href;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={activo ? "page" : undefined}
+                className={`group relative rounded-lg px-3 py-2 text-sm font-medium transition ${
+                  activo
+                    ? "text-gold-700 dark:text-gold-400"
+                    : "text-neutral-600 hover:bg-gold-50 hover:text-gold-800 dark:text-neutral-400 dark:hover:bg-gold-950/50 dark:hover:text-gold-300"
+                }`}
+              >
+                {link.label}
+                {/* Subrayado: siempre visible en la pagina actual */}
+                <span
+                  className={`absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-gold-500 transition-all duration-200 ${
+                    activo
+                      ? "opacity-100"
+                      : "opacity-0 group-hover:opacity-70"
+                  }`}
+                />
+              </Link>
+            );
+          })}
+        </div>
+
+        <div className="hidden items-center gap-3 md:flex">
+          {count > 0 && (
+            <button
+              onClick={() => setCartOpen(true)}
+              className="flex items-center gap-2 rounded-lg bg-gold-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-gold-700"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+              </svg>
+              Tu lista ({count})
+            </button>
+          )}
           <ThemeToggle mounted={mounted} preference={preference} cycle={cycle} labels={labels} />
         </div>
+
         <button
-          className="md:hidden"
-          onClick={() => {}}
-          aria-label="Menú"
+          className="rounded-lg p-2 text-neutral-700 transition hover:bg-gold-50 hover:text-gold-800 md:hidden dark:text-neutral-200 dark:hover:bg-gold-950/50 dark:hover:text-gold-300"
+          onClick={() => setOpen((v) => !v)}
+          aria-label={open ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={open}
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <line x1="4" y1="6" x2="20" y2="6" />
-            <line x1="4" y1="12" x2="20" y2="12" />
-            <line x1="4" y1="18" x2="20" y2="18" />
+            {open ? (
+              <>
+                <line x1="6" y1="6" x2="18" y2="18" />
+                <line x1="18" y1="6" x2="6" y2="18" />
+              </>
+            ) : (
+              <>
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+              </>
+            )}
           </svg>
         </button>
       </nav>
+
+      {/* Menú móvil */}
+      {open && (
+        <div className="border-t border-neutral-200 bg-white px-6 py-4 md:hidden dark:border-neutral-800 dark:bg-neutral-950">
+          <div className="flex flex-col gap-1">
+            {LINKS.map((link) => {
+              const activo = pathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={close}
+                  aria-current={activo ? "page" : undefined}
+                  className={`rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                    activo
+                      ? "bg-gold-50 text-gold-800 dark:bg-gold-950/60 dark:text-gold-300"
+                      : "text-neutral-700 hover:bg-gold-50 hover:text-gold-800 dark:text-neutral-300 dark:hover:bg-gold-950/50 dark:hover:text-gold-300"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+            {count > 0 && (
+              <button
+                onClick={() => {
+                  close();
+                  setCartOpen(true);
+                }}
+                className="mt-2 flex w-fit items-center gap-2 rounded-lg bg-gold-600 px-3.5 py-2 text-sm font-semibold text-white"
+              >
+                Tu lista ({count})
+              </button>
+            )}
+            <div className="mt-2 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+              <ThemeToggle mounted={mounted} preference={preference} cycle={cycle} labels={labels} />
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
@@ -60,7 +192,7 @@ function ThemeToggle({ mounted, preference, cycle, labels }: {
       onClick={cycle}
       title={mounted ? `Tema: ${labels[preference]}. Clic para cambiar.` : "Cambiar tema"}
       aria-label="Cambiar tema"
-      className="rounded-md border border-neutral-300 p-1.5 text-neutral-600 transition hover:border-neutral-400 hover:text-neutral-900 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-neutral-500 dark:hover:text-white"
+      className="rounded-lg border border-neutral-300 p-2 text-neutral-600 transition hover:border-gold-400 hover:bg-gold-50 hover:text-gold-700 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-gold-600 dark:hover:bg-gold-950/50 dark:hover:text-gold-300"
     >
       {(!mounted || preference === "light") && (
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

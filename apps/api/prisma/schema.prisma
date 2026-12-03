@@ -15,6 +15,38 @@ enum QuoteStatus {
   vencida
 }
 
+enum EstadoSolicitud {
+  nueva
+  en_revision
+  cotizada
+  descartada
+}
+
+model Solicitud {
+  id        String   @id @default(uuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id])
+  nombre    String
+  telefono  String
+  email     String?
+  /// hogar | negocio | exterior | otro
+  tipoLugar String
+  /// El lugar ya cuenta con internet Wi-Fi (ayuda a cotizar el tipo de cámara)
+  tieneWifi Boolean?
+  zona      String
+  mensaje   String?
+  /// Snapshot de la selección del visitante (kits y equipos sueltos)
+  items     Json
+  estado    EstadoSolicitud @default(nueva)
+  notas     String?
+  /// Cotización generada a partir de esta solicitud
+  quoteId   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([storeId, createdAt])
+}
+
 model Store {
   id               String     @id @default(uuid())
   name             String
@@ -28,6 +60,7 @@ model Store {
   kits             Kit[]
   users            User[]
   sequences        Sequence[]
+  solicitudes      Solicitud[]
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
 }
@@ -94,6 +127,10 @@ model Sale {
   store        Store      @relation(fields: [storeId], references: [id])
   number       String
   followNumber Int?
+  /** Código corto alfanumérico que ve el cliente (ej: "xcvg45"). */
+  code         String?
+  /** Usuario que creó el documento: cada quien solo ve los suyos. */
+  createdById  String?
   clientId     String?
   createdBy    String?
   items        SaleItem[]
@@ -104,6 +141,8 @@ model Sale {
 
   @@unique([storeId, number])
   @@unique([storeId, followNumber])
+  @@unique([storeId, code])
+  @@index([storeId, createdById])
 }
 
 model SaleItem {
@@ -131,6 +170,10 @@ model Quote {
   store        Store       @relation(fields: [storeId], references: [id])
   number       String
   followNumber Int?
+  /** Código corto alfanumérico que ve el cliente (ej: "xcvg45"). */
+  code         String?
+  /** Usuario que creó el documento: cada quien solo ve los suyos. */
+  createdById  String?
   clientId     String?
   clientName   String      @default("Cliente general")
   createdBy    String?
@@ -145,6 +188,8 @@ model Quote {
 
   @@unique([storeId, number])
   @@unique([storeId, followNumber])
+  @@unique([storeId, code])
+  @@index([storeId, createdById])
 }
 
 model QuoteItem {
@@ -175,6 +220,9 @@ model Kit {
   description   String?
   imageKey      String?
   priceOverride Float?
+  /// Etiquetas de "tipo de lugar" para el filtrado de la web pública:
+  /// hogar | negocio | exterior
+  escenarios     String[]  @default([])
   items         KitItem[]
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt

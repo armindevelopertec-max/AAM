@@ -10,6 +10,9 @@ import {
   downloadQuotePdf,
   downloadQuoteExcel,
   downloadQuoteXml,
+  downloadQuoteImage,
+  downloadSaleImage,
+  downloadBlobAsFile,
   generateSalePdf,
   downloadSalePdf,
   downloadSaleExcel,
@@ -173,6 +176,16 @@ function XmlIcon(props: IconProps) {
       <polyline points="14 2 14 8 20 8" />
       <path d="M9 13l-2 2 2 2" />
       <path d="M15 13l2 2-2 2" />
+    </IconBase>
+  );
+}
+
+function ImageIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+      <path d="M21 15l-5-5L5 21" />
     </IconBase>
   );
 }
@@ -445,6 +458,15 @@ export default function SeguimientoManager({
   const refreshQuotes = useCallback(() => setQuoteReload((n) => n + 1), []);
   const refreshSales = useCallback(() => setSaleReload((n) => n + 1), []);
 
+  // Cuando se crea una cotización o una venta desde el drawer (POS /
+  // cotización) o se convierte una en venta, las listas se recargan solas.
+  const { documentsRevision } = useCartStore();
+  useEffect(() => {
+    if (documentsRevision === 0) return;
+    refreshQuotes();
+    refreshSales();
+  }, [documentsRevision, refreshQuotes, refreshSales]);
+
   async function resolveImages(lines: CartLine[]): Promise<CartLine[]> {
     if (lines.length === 0) return lines;
     const resolved = await Promise.all(
@@ -551,6 +573,28 @@ export default function SeguimientoManager({
     }
   }
 
+  async function handleQuoteImage(quoteId: string, format: "jpg" | "png") {
+    setError(null);
+    try {
+      const { url, filename } = await downloadQuoteImage(quoteId, format);
+      downloadBlobAsFile(url, filename);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al generar la imagen");
+    }
+  }
+
+  async function handleSaleImage(saleId: string, format: "jpg" | "png") {
+    setError(null);
+    try {
+      const { url, filename } = await downloadSaleImage(saleId, format);
+      downloadBlobAsFile(url, filename);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al generar la imagen");
+    }
+  }
+
   async function handleQuoteExcel(quoteId: string) {
     setError(null);
     try {
@@ -599,7 +643,9 @@ export default function SeguimientoManager({
     setError(null);
     try {
       await convertQuoteToSale(quoteId);
+      // La venta recién creada también debe aparecer en la lista de ventas.
       refreshQuotes();
+      refreshSales();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al convertir");
     }
@@ -644,7 +690,7 @@ export default function SeguimientoManager({
           onClick={() => setTab("ventas")}
           className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition ${
             tab === "ventas"
-              ? "bg-white text-green-600 shadow dark:bg-neutral-900 dark:text-green-400"
+              ? "bg-white text-gold-700 shadow dark:bg-neutral-900 dark:text-gold-400"
               : "text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200"
           }`}
         >
@@ -653,7 +699,7 @@ export default function SeguimientoManager({
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-bold ${
               tab === "ventas"
-                ? "bg-green-50 text-green-600 dark:bg-green-950 dark:text-green-400"
+                ? "bg-gold-50 text-gold-700 dark:bg-gold-950 dark:text-gold-400"
                 : "bg-neutral-200 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300"
             }`}
           >
@@ -673,7 +719,7 @@ export default function SeguimientoManager({
             <SearchField
               value={quoteSearch}
               onChange={setQuoteSearch}
-              placeholder="Buscar por N° del PDF, número (C-0001) o cliente…"
+              placeholder="Buscar por código (xcvg45) o cliente…"
             />
           </div>
 
@@ -701,14 +747,14 @@ export default function SeguimientoManager({
                         </div>
                         <div>
                           <p className="font-mono text-sm font-bold text-neutral-900 dark:text-white">
-                            {quote.number}
+                            Code {quote.code ?? quote.followNumber ?? quote.number}
                           </p>
                           <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-                              N° {quote.followNumber ?? "—"}
+                            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px] font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                              Cotización
                             </span>
                             <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                              Cotización #{quote.items.length}{" "}
+                              {quote.items.length}{" "}
                               {quote.items.length === 1 ? "artículo" : "artículos"}
                             </span>
                           </div>
@@ -781,7 +827,7 @@ export default function SeguimientoManager({
                                     <span className="text-xs text-neutral-400 line-through">
                                       {formatMoney(item.originalPrice)}
                                     </span>
-                                    <span className="rounded-full bg-green-100 px-1.5 py-px text-[10px] font-bold text-green-700 dark:bg-green-900 dark:text-green-300">
+                                    <span className="rounded-full bg-gold-100 px-1.5 py-px text-[10px] font-bold text-gold-700 dark:bg-gold-900 dark:text-gold-300">
                                       −{discountPct}%
                                     </span>
                                   </>
@@ -798,9 +844,9 @@ export default function SeguimientoManager({
 
                     {/* Ahorro */}
                     {quote.discount > 0 && (
-                      <div className="flex items-center justify-between rounded-lg bg-green-50 px-3 py-2 text-sm dark:bg-green-950/40">
-                        <span className="text-green-700 dark:text-green-400">Ahorro aplicado</span>
-                        <span className="font-bold text-green-700 dark:text-green-400">
+                      <div className="flex items-center justify-between rounded-lg bg-gold-50 px-3 py-2 text-sm dark:bg-gold-950/40">
+                        <span className="text-gold-700 dark:text-gold-400">Ahorro aplicado</span>
+                        <span className="font-bold text-gold-700 dark:text-gold-400">
                           −{formatMoney(quote.discount)}
                         </span>
                       </div>
@@ -816,8 +862,22 @@ export default function SeguimientoManager({
                         Generar PDF
                       </button>
                       <button
+                        onClick={() => handleQuoteImage(quote.id, "jpg")}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 px-3 py-1.5 text-sm font-medium text-sky-700 transition hover:bg-sky-50 dark:border-sky-700 dark:text-sky-400 dark:hover:bg-sky-950"
+                      >
+                        <ImageIcon className="h-4 w-4" />
+                        JPG
+                      </button>
+                      <button
+                        onClick={() => handleQuoteImage(quote.id, "png")}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 px-3 py-1.5 text-sm font-medium text-sky-700 transition hover:bg-sky-50 dark:border-sky-700 dark:text-sky-400 dark:hover:bg-sky-950"
+                      >
+                        <ImageIcon className="h-4 w-4" />
+                        PNG
+                      </button>
+                      <button
                         onClick={() => handleQuoteExcel(quote.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-green-300 px-3 py-1.5 text-sm font-medium text-green-700 transition hover:bg-green-50 dark:border-green-700 dark:text-green-400 dark:hover:bg-green-950"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-gold-300 px-3 py-1.5 text-sm font-medium text-gold-700 transition hover:bg-gold-50 dark:border-gold-700 dark:text-gold-400 dark:hover:bg-gold-950"
                       >
                         <ExcelIcon className="h-4 w-4" />
                         Excel
@@ -837,7 +897,7 @@ export default function SeguimientoManager({
                         Cargar a cotización
                       </button>
                       <button
-                        onClick={() => router.push(`/kits?desde=quote:${quote.id}`)}
+                        onClick={() => router.push(`/admin/kits?desde=quote:${quote.id}`)}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
                       >
                         <KitIcon className="h-4 w-4" />
@@ -856,7 +916,7 @@ export default function SeguimientoManager({
                         <>
                           <button
                             onClick={() => handleConvert(quote.id)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-green-300 px-3 py-1.5 text-sm font-semibold text-green-600 transition hover:bg-green-50 dark:border-green-800 dark:text-green-400 dark:hover:bg-green-950"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-gold-300 px-3 py-1.5 text-sm font-semibold text-gold-700 transition hover:bg-gold-50 dark:border-gold-800 dark:text-gold-400 dark:hover:bg-gold-950"
                           >
                             <ConvertIcon className="h-4 w-4" />
                             Convertir en venta
@@ -896,13 +956,13 @@ export default function SeguimientoManager({
         <section>
           <div className="mb-4 flex flex-col gap-3">
             <h2 className="flex items-center gap-2 text-lg font-bold text-neutral-900 dark:text-white">
-              <CartIcon className="h-5 w-5 text-green-500" />
+              <CartIcon className="h-5 w-5 text-gold-500" />
               Historial de ventas
             </h2>
             <SearchField
               value={saleSearch}
               onChange={setSaleSearch}
-              placeholder="Buscar por N° del PDF, número (V-0001) o cliente…"
+              placeholder="Buscar por código (xcvg45) o cliente…"
             />
           </div>
 
@@ -917,7 +977,7 @@ export default function SeguimientoManager({
               {salesPage.items.map((sale) => (
                 <article
                   key={sale.id}
-                  className={`overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition hover:border-green-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-green-900 ${
+                  className={`overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition hover:border-gold-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-gold-900 ${
                     saleLoading ? "opacity-60" : ""
                   }`}
                 >
@@ -925,16 +985,16 @@ export default function SeguimientoManager({
                     {/* Encabezado */}
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-green-50 text-green-600 dark:bg-green-950 dark:text-green-400">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gold-50 text-gold-700 dark:bg-gold-950 dark:text-gold-400">
                           <CartIcon className="h-5 w-5" />
                         </div>
                         <div>
                           <p className="font-mono text-sm font-bold text-neutral-900 dark:text-white">
-                            {sale.number}
+                            Code {sale.code ?? sale.followNumber ?? sale.number}
                           </p>
                           <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-                              N° {sale.followNumber ?? "—"}
+                            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px] font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                              Venta
                             </span>
                             <span className="text-xs text-neutral-500 dark:text-neutral-400">
                               {new Date(sale.createdAt).toLocaleString("es-MX")}
@@ -972,13 +1032,13 @@ export default function SeguimientoManager({
                     <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-neutral-200 pt-3 sm:pt-4 dark:border-neutral-800">
                       <button
                         onClick={() => loadSaleToPosCart(sale)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-green-700"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-gold-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-gold-700"
                       >
                         <CartIcon className="h-4 w-4" />
                         Cargar al carrito POS
                       </button>
                       <button
-                        onClick={() => router.push(`/kits?desde=sale:${sale.id}`)}
+                        onClick={() => router.push(`/admin/kits?desde=sale:${sale.id}`)}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
                       >
                         <KitIcon className="h-4 w-4" />
@@ -992,8 +1052,22 @@ export default function SeguimientoManager({
                         Descargar PDF
                       </button>
                       <button
+                        onClick={() => handleSaleImage(sale.id, "jpg")}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 px-3 py-1.5 text-sm font-medium text-sky-700 transition hover:bg-sky-50 dark:border-sky-700 dark:text-sky-400 dark:hover:bg-sky-950"
+                      >
+                        <ImageIcon className="h-4 w-4" />
+                        JPG
+                      </button>
+                      <button
+                        onClick={() => handleSaleImage(sale.id, "png")}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 px-3 py-1.5 text-sm font-medium text-sky-700 transition hover:bg-sky-50 dark:border-sky-700 dark:text-sky-400 dark:hover:bg-sky-950"
+                      >
+                        <ImageIcon className="h-4 w-4" />
+                        PNG
+                      </button>
+                      <button
                         onClick={() => handleSaleExcel(sale.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-green-300 px-3 py-1.5 text-sm font-medium text-green-700 transition hover:bg-green-50 dark:border-green-700 dark:text-green-400 dark:hover:bg-green-950"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-gold-300 px-3 py-1.5 text-sm font-medium text-gold-700 transition hover:bg-gold-50 dark:border-gold-700 dark:text-gold-400 dark:hover:bg-gold-950"
                       >
                         <ExcelIcon className="h-4 w-4" />
                         Excel

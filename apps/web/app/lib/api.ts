@@ -73,6 +73,8 @@ export type Sale = {
   storeId: string;
   number: string;
   followNumber: number | null;
+  /** Código corto alfanumérico que ve el cliente (ej: "xcvg45"). */
+  code: string | null;
   clientId: string | null;
   createdBy: string | null;
   items: SaleItem[];
@@ -107,6 +109,8 @@ export type Quote = {
   storeId: string;
   number: string;
   followNumber: number | null;
+  /** Código corto alfanumérico que ve el cliente (ej: "xcvg45"). */
+  code: string | null;
   clientId: string | null;
   clientName: string;
   createdBy: string | null;
@@ -144,6 +148,8 @@ export type Kit = {
   imageKey: string | null;
   imageUrl: string | null;
   priceOverride: number | null;
+  /** Etiquetas de "tipo de lugar": hogar | negocio | exterior */
+  escenarios: string[];
   items: KitItem[];
   subtotal: number;
   createdAt: string;
@@ -163,6 +169,8 @@ export type DashboardSummary = {
   products: {
     total: number;
     lowStock: number;
+    /** Productos agotados (stock 0): no se listan en "Stock bajo". */
+    outOfStock: number;
     inventoryValue: number;
     stockValue: number;
   };
@@ -216,6 +224,12 @@ export type ScrapedProduct = {
   }[];
   descartado: boolean;
   notas: string;
+  /** Visible en el catálogo público de la web */
+  visibleEnWeb?: boolean;
+  /** Destacado como recomendado en la web pública */
+  recomendado?: boolean;
+  /** 3 beneficios en lenguaje sencillo para el visitante */
+  beneficios?: string[];
 };
 
 export type ScrapingStats = {
@@ -243,6 +257,45 @@ const baseHeaders: Record<string, string> = {
   "Content-Type": "application/json",
 };
 
+/**
+ * Extrae el mensaje de error de una respuesta fallida.
+ *
+ * El backend puede responder con JSON ({ message }) o con texto plano
+ * ("Internal Server Error" cuando NestJS revienta, o el HTML de error del
+ * proxy). Antes se hacia JSON.parse(body) a pelo y eso tiraba
+ * "Unexpected token 'I'" al visitante, tapando el error real.
+ */
+function errorMessage(body: string, fallback: string): string {
+  const texto = body.trim();
+  if (!texto) return fallback;
+  try {
+    const parsed = JSON.parse(texto) as { message?: string | string[] };
+    if (Array.isArray(parsed.message)) return parsed.message.join(", ");
+    if (typeof parsed.message === "string" && parsed.message) return parsed.message;
+  } catch {
+    // No es JSON: se usa el texto plano, recortado.
+  }
+  // Si viene HTML (proxy o pagina de error), se muestra el status.
+  if (texto.startsWith("<")) return fallback;
+  return texto.length > 300 ? `${texto.slice(0, 300)}…` : texto;
+}
+
+/**
+ * Mensaje para el visitante cuando el backend no responde.
+ * El proxy de Next devuelve "Internal Server Error" en texto plano cuando
+ * la API esta caida, asi que se traduce a algo entendible.
+ */
+export function friendlyError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (/internal server error|bad gateway|service unavailable|gateway time-?out/i.test(raw)) {
+    return "El servidor no está disponible en este momento. Intentá de nuevo en unos minutos.";
+  }
+  if (/failed to fetch|networkerror|load failed|econnrefused/i.test(raw)) {
+    return "No pudimos conectar con el servidor. Revisá tu conexión e intentá de nuevo.";
+  }
+  return raw;
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const token = getToken();
   const res = await fetch(`${API_URL}${url}`, {
@@ -255,11 +308,15 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const body = await res.text();
-    const message = body ? JSON.parse(body).message : res.statusText;
-    throw new Error(message);
+    throw new Error(errorMessage(body, res.statusText || "Error en la solicitud"));
   }
   const text = await res.text();
-  return text ? JSON.parse(text) : (undefined as T);
+  if (!text) return undefined as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error("Respuesta inválida del servidor");
+  }
 }
 
 export async function getProducts(
@@ -336,8 +393,7 @@ export async function uploadProductImage(
   });
   if (!res.ok) {
     const body = await res.text();
-    const message = body ? JSON.parse(body).message : res.statusText;
-    throw new Error(message);
+    throw new Error(errorMessage(body, res.statusText || "Error en la solicitud"));
   }
   return res.json();
 }
@@ -586,17 +642,32 @@ export async function convertQuoteToSale(
   return request(`/quotes/${id}/convert`, { method: "POST" });
 }
 
+/**
+ * Tema activo de la web. Se lee del DOM porque el atributo `data-theme` ya
+ * está aplicado por el ThemeProvider (incluso antes de hidratar).
+ * Se usa para que el PDF salga con el header claro u oscuro según la pantalla.
+ */
+export function currentTheme(): "light" | "dark" {
+  if (typeof document === "undefined") return "light";
+  return document.documentElement.getAttribute("data-theme") === "dark"
+    ? "dark"
+    : "light";
+}
+
 export async function generateQuotePdf(
   id: string,
 ): Promise<{ key: string; quoteNumber: string }> {
-  return request(`/quotes/${id}/pdf`, { method: "POST" });
+  return request(`/quotes/${id}/pdf?theme=${currentTheme()}`, { method: "POST" });
 }
 
 export async function downloadQuotePdf(id: string): Promise<string> {
   const token = getToken();
-  const res = await fetch(`${API_URL}/quotes/${id}/pdf`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
+  const res = await fetch(
+    `${API_URL}/quotes/${id}/pdf?theme=${currentTheme()}`,
+    {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    },
+  );
   if (!res.ok) {
     throw new Error("No se pudo descargar el PDF");
   }
@@ -607,12 +678,12 @@ export async function downloadQuotePdf(id: string): Promise<string> {
 export async function generateSalePdf(
   id: string,
 ): Promise<{ key: string; saleNumber: string }> {
-  return request(`/sales/${id}/pdf`, { method: "POST" });
+  return request(`/sales/${id}/pdf?theme=${currentTheme()}`, { method: "POST" });
 }
 
 export async function downloadSalePdf(id: string): Promise<string> {
   const token = getToken();
-  const res = await fetch(`${API_URL}/sales/${id}/pdf`, {
+  const res = await fetch(`${API_URL}/sales/${id}/pdf?theme=${currentTheme()}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) {
@@ -620,6 +691,59 @@ export async function downloadSalePdf(id: string): Promise<string> {
   }
   const blob = await res.blob();
   return URL.createObjectURL(blob);
+}
+
+export async function downloadQuoteImage(
+  id: string,
+  format: "jpg" | "png" = "jpg",
+): Promise<{ url: string; filename: string }> {
+  const token = getToken();
+  const res = await fetch(
+    `${API_URL}/quotes/${id}/image?format=${format}&theme=${currentTheme()}`,
+    {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    },
+  );
+  if (!res.ok) {
+    throw new Error("No se pudo generar la imagen");
+  }
+  const blob = await res.blob();
+  const filename = filenameFromDisposition(res.headers.get("Content-Disposition"));
+  return { url: URL.createObjectURL(blob), filename };
+}
+
+export async function downloadSaleImage(
+  id: string,
+  format: "jpg" | "png" = "jpg",
+): Promise<{ url: string; filename: string }> {
+  const token = getToken();
+  const res = await fetch(
+    `${API_URL}/sales/${id}/image?format=${format}&theme=${currentTheme()}`,
+    {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    },
+  );
+  if (!res.ok) {
+    throw new Error("No se pudo generar la imagen");
+  }
+  const blob = await res.blob();
+  const filename = filenameFromDisposition(res.headers.get("Content-Disposition"));
+  return { url: URL.createObjectURL(blob), filename };
+}
+
+function filenameFromDisposition(header: string | null): string {
+  if (!header) return "documento";
+  const match = /filename="?([^";]+)"?/i.exec(header);
+  return match ? match[1] : "documento";
+}
+
+export function downloadBlobAsFile(url: string, filename: string): void {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 export async function downloadQuoteExcel(id: string): Promise<string> {
@@ -689,6 +813,7 @@ export async function createKit(input: {
   name: string;
   description?: string;
   priceOverride?: number;
+  escenarios?: string[];
   items: KitItemInput[];
 }): Promise<Kit> {
   return request("/kits", {
@@ -703,6 +828,7 @@ export async function updateKit(
     name: string;
     description: string | null;
     priceOverride: number | null;
+    escenarios: string[];
     items: KitItemInput[];
   }>,
 ): Promise<Kit> {
@@ -727,8 +853,7 @@ export async function uploadKitImage(id: string, file: File): Promise<Kit> {
   });
   if (!res.ok) {
     const body = await res.text();
-    const message = body ? JSON.parse(body).message : res.statusText;
-    throw new Error(message);
+    throw new Error(errorMessage(body, res.statusText || "Error en la solicitud"));
   }
   return res.json();
 }
@@ -848,8 +973,7 @@ export async function uploadCatalogoImagenes(
   });
   if (!res.ok) {
     const body = await res.text();
-    const message = body ? JSON.parse(body).message : res.statusText;
-    throw new Error(message);
+    throw new Error(errorMessage(body, res.statusText || "Error en la solicitud"));
   }
   return res.json();
 }
@@ -982,6 +1106,20 @@ export async function updateScrapedPrecio(
   });
 }
 
+export async function updateScrapedPublico(
+  id: string,
+  data: {
+    visibleEnWeb?: boolean;
+    recomendado?: boolean;
+    beneficios?: string[];
+  },
+): Promise<ScrapedProduct> {
+  return request(`/scraping/products/${id}/publico`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+}
+
 export async function deleteScrapedProduct(id: string): Promise<void> {
   await request(`/scraping/products/${id}`, { method: "DELETE" });
 }
@@ -1012,8 +1150,7 @@ export async function uploadScrapedImages(
   });
   if (!res.ok) {
     const body = await res.text();
-    const message = body ? JSON.parse(body).message : res.statusText;
-    throw new Error(message);
+    throw new Error(errorMessage(body, res.statusText || "Error en la solicitud"));
   }
   return res.json();
 }
@@ -1106,14 +1243,18 @@ export async function getAuditoria(params?: {
 
 export function formatMoney(value: number, currency = "BOB"): string {
   try {
+    // Sin centavos cuando el importe es entero (Bs 200 en vez de Bs 200,00),
+    // pero mostrando siempre los centavos cuando sí los hay (Bs 30,50).
     return new Intl.NumberFormat("es-BO", {
       style: "currency",
       currency,
-      minimumFractionDigits: 2,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(value);
   } catch {
     const symbol = currency === "Bs." ? "Bs." : currency;
-    return `${value.toFixed(2)} ${symbol}`.trim();
+    const n = Number.isInteger(value) ? String(value) : value.toFixed(2);
+    return `${n} ${symbol}`.trim();
   }
 }
 
@@ -1152,6 +1293,8 @@ export interface PublicStoreInfo {
   address?: string;
   description?: string;
   subtitle?: string;
+  /** Número internacional para enlaces de WhatsApp (wa.me). */
+  whatsapp?: string;
 }
 
 export interface ContactFormInput {
@@ -1180,4 +1323,114 @@ export async function submitContactForm(input: ContactFormInput): Promise<Contac
     method: 'POST',
     body: JSON.stringify(input),
   });
+}
+
+// --- Catálogo técnico público (sin precios) ---
+
+export type CatalogGroup = "camaras" | "alarmas" | "acceso" | "accesorios";
+
+export type PublicCatalogItem = {
+  id: string;
+  sku: string;
+  nombre: string;
+  descripcion: string | null;
+  marca: string | null;
+  imagenUrl: string | null;
+  grupo: CatalogGroup;
+  recomendado: boolean;
+  beneficios: string[];
+  /** Origen del catálogo maestro (para resolver el producto al cotizar) */
+  fuente: string;
+  /** idExterno del producto en el catálogo maestro */
+  productId: number;
+};
+
+export type PublicCatalog = {
+  grupos: Array<{ key: CatalogGroup; label: string }>;
+  items: PublicCatalogItem[];
+};
+
+export async function getPublicCatalog(
+  grupo?: CatalogGroup,
+): Promise<PublicCatalog> {
+  const qs = grupo ? `?grupo=${encodeURIComponent(grupo)}` : "";
+  return request(`/public/catalogo${qs}`);
+}
+
+// --- Carrito de cotización / solicitudes ---
+
+export type SolicitudItemInput = {
+  tipo: "kit" | "producto";
+  refId: string;
+  nombre: string;
+  sku?: string;
+  cantidad: number;
+  fuente?: string;
+  productId?: number;
+  imagenUrl?: string;
+};
+
+export type SolicitudInput = {
+  nombre: string;
+  telefono: string;
+  email?: string;
+  tipoLugar: "hogar" | "negocio" | "exterior" | "otro";
+  tieneWifi?: boolean;
+  zona: string;
+  mensaje?: string;
+  items: SolicitudItemInput[];
+};
+
+export type Solicitud = {
+  id: string;
+  storeId: string;
+  nombre: string;
+  telefono: string;
+  email: string | null;
+  tipoLugar: string;
+  tieneWifi: boolean | null;
+  zona: string;
+  mensaje: string | null;
+  items: unknown;
+  estado: "nueva" | "en_revision" | "cotizada" | "descartada";
+  notas: string | null;
+  quoteId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export async function createSolicitud(
+  input: SolicitudInput,
+): Promise<{ id: string; message: string }> {
+  return request("/public/solicitudes", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function getSolicitudes(params?: {
+  estado?: string;
+  search?: string;
+}): Promise<Solicitud[]> {
+  const search = new URLSearchParams();
+  if (params?.estado) search.set("estado", params.estado);
+  if (params?.search) search.set("search", params.search);
+  const qs = search.toString();
+  return request(`/solicitudes${qs ? `?${qs}` : ""}`);
+}
+
+export async function updateSolicitud(
+  id: string,
+  input: { estado?: Solicitud["estado"]; notas?: string },
+): Promise<Solicitud> {
+  return request(`/solicitudes/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function createQuoteFromSolicitud(
+  id: string,
+): Promise<Quote> {
+  return request(`/solicitudes/${id}/cotizacion`, { method: "POST" });
 }

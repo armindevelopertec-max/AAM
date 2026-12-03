@@ -31,7 +31,9 @@ export default function SalesManager({
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-semibold">{sale.number}</span>
+                      <span className="font-mono text-sm font-semibold">
+                        Code {sale.code ?? sale.followNumber ?? sale.number}
+                      </span>
                       <span className="text-xs text-neutral-500 dark:text-neutral-400">
                         {new Date(sale.createdAt).toLocaleString("es-MX")}
                       </span>

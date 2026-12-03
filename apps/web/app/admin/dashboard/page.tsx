@@ -32,30 +32,37 @@ export default function DashboardPage() {
 
   const currency = data.store.currency;
 
+  // Referencia para el porcentaje: el producto con más stock de la lista.
+  // Los productos agotados (0) no se tienen en cuenta en el cálculo.
+  const maxStock = data.lowStockProducts.reduce(
+    (max, p) => (p.stock > max ? p.stock : max),
+    0,
+  );
+
   const stats = [
     {
       label: "Ventas hoy",
       value: formatMoney(data.sales.todayRevenue, currency),
       sub: `${data.sales.todayCount} operaciones`,
-      href: "/pos",
+      href: "/admin/pos",
     },
     {
       label: "Ventas totales",
       value: formatMoney(data.sales.revenue, currency),
       sub: `${data.sales.total} registradas`,
-      href: "/pos",
+      href: "/admin/pos",
     },
     {
       label: "Cotizaciones pendientes",
       value: String(data.quotes.pending),
       sub: `${data.quotes.total} en total`,
-      href: "/quotes",
+      href: "/admin/quotes",
     },
     {
       label: "Productos con stock bajo",
       value: String(data.products.lowStock),
       sub: "requieren reabastecimiento",
-      href: "/products",
+      href: "/admin/products",
     },
   ];
 
@@ -85,13 +92,15 @@ export default function DashboardPage() {
       <section className="rounded-lg border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold">Stock bajo</h2>
-          <Link href="/products" className="text-sm text-neutral-500 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white">
+          <Link href="/admin/products" className="text-sm text-neutral-500 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white">
             Ver inventario
           </Link>
         </div>
         {data.lowStockProducts.length === 0 ? (
           <p className="text-sm text-neutral-500 dark:text-neutral-400">
-            Todo el inventario está saludable.
+            {data.products.outOfStock > 0
+              ? `No quedan productos con existencias. ${data.products.outOfStock} están agotados.`
+              : "Todo el inventario está saludable."}
           </p>
         ) : (
           <ul className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -103,18 +112,91 @@ export default function DashboardPage() {
                     {product.sku}
                   </span>
                 </div>
-                <span
-                  className={`font-medium ${
-                    product.stock <= 0 ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-amber-400"
-                  }`}
-                >
-                  {product.stock} disponibles
-                </span>
+                <StockDonut
+                  pct={
+                    maxStock > 0
+                      ? Math.round((Math.max(product.stock, 0) / maxStock) * 100)
+                      : 0
+                  }
+                />
+
               </li>
             ))}
           </ul>
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * Pequeña torta con el porcentaje de stock del producto.
+ * Colores: verde (bien de stock), ámbar (bajo) y gris (agotado).
+ * Sin rojo a propósito.
+ */
+function StockDonut({ pct }: { pct: number }) {
+  const size = 30;
+  const stroke = 4;
+  const r = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * r;
+  const clamped = Math.max(0, Math.min(100, pct));
+  const offset = circumference * (1 - clamped / 100);
+
+  const ringColor =
+    clamped === 0
+      ? "stroke-neutral-300 dark:stroke-neutral-600"
+      : clamped >= 60
+        ? "stroke-gold-600 dark:text-gold-400"
+        : "stroke-amber-500 dark:text-amber-400";
+  const textColor =
+    clamped === 0
+      ? "fill-neutral-400 dark:fill-neutral-500"
+      : clamped >= 60
+        ? "fill-gold-700 dark:fill-gold-400"
+        : "fill-amber-600 dark:fill-amber-400";
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      className="shrink-0"
+      role="img"
+      aria-label={`${clamped}% de stock`}
+    >
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        strokeWidth={stroke}
+        className="stroke-neutral-200 dark:stroke-neutral-700"
+      />
+      {clamped > 0 && (
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={`${circumference} ${circumference}`}
+          strokeDashoffset={offset}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          className={ringColor}
+        />
+      )}
+      <text
+        x={size / 2}
+        y={size / 2}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize="9"
+        fontWeight="700"
+        className={textColor}
+      >
+        {clamped}
+      </text>
+    </svg>
   );
 }

@@ -205,7 +205,7 @@ export default function ProductCatalog({
                     </span>
                   )}
                   {available > 0 && (
-                    <span className="self-start rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700 dark:bg-green-900 dark:text-green-300">
+                    <span className="self-start rounded-full bg-gold-100 px-2 py-0.5 text-[10px] font-bold text-gold-700 dark:bg-gold-900 dark:text-gold-300">
                       {available} disp.
                     </span>
                   )}
@@ -223,7 +223,7 @@ export default function ProductCatalog({
                             {formatMoney(product.regularPrice, product.moneda)}
                           </span>
                         )}
-                      <span className="text-sm font-bold text-green-600 sm:text-base dark:text-green-400">
+                      <span className="text-sm font-bold text-gold-700 sm:text-base dark:text-gold-400">
                         {formatMoney(product.price, product.moneda)}
                         {product.unidad === "metro" && (
                           <small className="ml-1 align-middle text-[11px] font-bold text-neutral-500 dark:text-neutral-400">

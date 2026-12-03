@@ -5,18 +5,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 import { useTheme } from "./ThemeProvider";
+import { LogoLockup } from "./BrandLogo";
 
 type NavLink = { href: string; label: string; roles?: string[] };
 
 const links: NavLink[] = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/pos", label: "POS" },
-  { href: "/quotes", label: "Cotizaciones" },
-  { href: "/kits", label: "Kits" },
-  { href: "/seguimiento", label: "Seguimiento" },
-  { href: "/products", label: "Catálogo" },
-  { href: "/users", label: "Usuarios", roles: ["root"] },
-  { href: "/auditoria", label: "Auditoría", roles: ["root", "admin"] },
+  { href: "/admin/dashboard", label: "Dashboard" },
+  { href: "/admin/pos", label: "POS" },
+  { href: "/admin/quotes", label: "Cotizaciones" },
+  { href: "/admin/solicitudes", label: "Solicitudes" },
+  { href: "/admin/kits", label: "Kits" },
+  { href: "/admin/seguimiento", label: "Seguimiento" },
+  { href: "/admin/products", label: "Catálogo" },
+  { href: "/admin/users", label: "Usuarios", roles: ["root"] },
+  { href: "/admin/auditoria", label: "Auditoría", roles: ["root", "admin"] },
 ];
 
 export default function Navbar() {
@@ -32,8 +34,12 @@ export default function Navbar() {
     <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/80">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-3">
         <div className="flex items-center gap-8">
-          <Link href="/dashboard" className="text-lg font-bold" onClick={() => setOpen(false)}>
-            SEGTECAM
+          <Link
+            href="/admin/dashboard"
+            className="text-lg font-bold text-neutral-900 dark:text-white"
+            onClick={() => setOpen(false)}
+          >
+            <LogoLockup />
           </Link>
           <div className="hidden items-center gap-6 md:flex">
             {visibleLinks.map((link) => {

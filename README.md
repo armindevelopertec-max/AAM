@@ -136,6 +136,12 @@ cd ..
 ./iniciar.sh                 # todo: contenedores + backend + frontend + túnel
 ```
 
+> `./iniciar.sh` genera el cliente Prisma y aplica las migraciones pendientes
+> (`prisma migrate deploy`) antes de levantar el backend. Si una migración
+> falla (por ejemplo, porque fue aplicada a mano en el servidor y el checksum
+> no coincide), el script avisa en pantalla y deja el log en
+> `/tmp/aam-migrate.log` sin tumbar el sitio.
+
 Verificar que quedó publicada:
 
 ```bash
