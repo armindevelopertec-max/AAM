@@ -146,13 +146,13 @@ function StockDonut({ pct }: { pct: number }) {
     clamped === 0
       ? "stroke-neutral-300 dark:stroke-neutral-600"
       : clamped >= 60
-        ? "stroke-green-600 dark:text-green-400"
+        ? "stroke-gold-600 dark:text-gold-400"
         : "stroke-amber-500 dark:text-amber-400";
   const textColor =
     clamped === 0
       ? "fill-neutral-400 dark:fill-neutral-500"
       : clamped >= 60
-        ? "fill-green-700 dark:fill-green-400"
+        ? "fill-gold-700 dark:fill-gold-400"
         : "fill-amber-600 dark:fill-amber-400";
 
   return (

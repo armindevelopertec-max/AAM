@@ -710,7 +710,7 @@ function ClientesSection(props: {
                     <div className="flex justify-end gap-3">
                       <button
                         onClick={() => handleSave(client.id)}
-                        className="py-1 text-sm text-green-600 transition hover:text-green-400 dark:text-green-400"
+                        className="py-1 text-sm text-gold-700 transition hover:text-gold-600 dark:text-gold-400"
                       >
                         Guardar
                       </button>
@@ -828,7 +828,7 @@ function ClientesSection(props: {
                       <div className="flex justify-end gap-3">
                         <button
                           onClick={() => handleSave(client.id)}
-                          className="text-green-600 transition hover:text-green-400 dark:text-green-400"
+                          className="text-gold-700 transition hover:text-gold-600 dark:text-gold-400"
                         >
                           Guardar
                         </button>

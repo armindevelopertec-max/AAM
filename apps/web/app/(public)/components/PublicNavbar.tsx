@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useTheme } from "../../components/ThemeProvider";
 import { LogoLockup } from "../../components/BrandLogo";
 import { useEffect, useState } from "react";
 import { useQuoteCart } from "./QuoteCartProvider";
 
 const LINKS = [
-  { href: "/#tipo-de-lugar", label: "Qué necesitas" },
-  { href: "/#kits", label: "Kits" },
-  { href: "/#catalogo", label: "Catálogo" },
-  { href: "/#contacto", label: "Contacto" },
+  { href: "/necesidades", label: "Qué necesitas" },
+  { href: "/kits", label: "Kits" },
+  { href: "/catalogo", label: "Catálogo" },
+  { href: "/contacto", label: "Contacto" },
 ];
 
 export default function PublicNavbar() {
@@ -18,6 +19,7 @@ export default function PublicNavbar() {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const { count, setOpen: setCartOpen } = useQuoteCart();
+  const pathname = usePathname();
 
   useEffect(() => {
     setMounted(true);
@@ -54,13 +56,17 @@ export default function PublicNavbar() {
 
         <div className="hidden items-center gap-6 md:flex">
           {LINKS.map((link) => (
-            <a
+            <Link
               key={link.href}
               href={link.href}
-              className="text-sm font-medium text-neutral-600 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
+              className={`text-sm font-medium transition ${
+                pathname === link.href
+                  ? "text-neutral-900 dark:text-white"
+                  : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
+              }`}
             >
               {link.label}
-            </a>
+            </Link>
           ))}
         </div>
 
@@ -68,7 +74,7 @@ export default function PublicNavbar() {
           {count > 0 && (
             <button
               onClick={() => setCartOpen(true)}
-              className="rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-green-700"
+              className="rounded-md bg-gold-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-gold-700"
             >
               Tu lista ({count})
             </button>
@@ -104,14 +110,18 @@ export default function PublicNavbar() {
         <div className="border-t border-neutral-200 bg-white px-6 py-4 md:hidden dark:border-neutral-800 dark:bg-neutral-900">
           <div className="flex flex-col gap-3">
             {LINKS.map((link) => (
-              <a
+              <Link
                 key={link.href}
                 href={link.href}
                 onClick={close}
-                className="text-sm font-medium text-neutral-700 transition hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+                className={`text-sm font-medium transition ${
+                  pathname === link.href
+                    ? "text-neutral-900 dark:text-white"
+                    : "text-neutral-700 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+                }`}
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
             {count > 0 && (
               <button
@@ -119,7 +129,7 @@ export default function PublicNavbar() {
                   close();
                   setCartOpen(true);
                 }}
-                className="w-fit rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white"
+                className="w-fit rounded-md bg-gold-600 px-3 py-2 text-sm font-semibold text-white"
               >
                 Tu lista ({count})
               </button>

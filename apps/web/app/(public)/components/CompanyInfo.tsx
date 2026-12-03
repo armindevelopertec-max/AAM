@@ -34,7 +34,7 @@ export default function CompanyInfo() {
     <section id="contacto" className="mx-auto max-w-5xl px-4 py-16">
       <div className="grid gap-12 lg:grid-cols-2">
         <div>
-          <h2 className="text-3xl font-bold">Quiénes Somos</h2>
+          <h2 className="marcas-texto text-3xl font-bold">Quiénes Somos</h2>
           <p className="mt-4 text-neutral-600 dark:text-neutral-400 leading-relaxed">
             {store?.description ?? "SEGTECAM es una empresa boliviana especializada en la distribución e instalación de sistemas de seguridad electrónica, CCTV, control de acceso y soluciones de networking. Con años de experiencia en el mercado, ofrecemos productos de calidad y servicio técnico especializado para proyectos residenciales, comerciales e industriales."}
           </p>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PublicNavbar from "./components/PublicNavbar";
 import QuoteCartProvider from "./components/QuoteCartProvider";
@@ -19,7 +20,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace("/dashboard");
+      router.replace("/admin/dashboard");
     }
   }, [user, loading, router]);
 
@@ -61,24 +62,24 @@ function PublicFooter() {
           <p className="text-sm font-semibold">Navegación</p>
           <ul className="mt-3 space-y-2 text-sm text-neutral-600 dark:text-neutral-400">
             <li>
-              <a href="/#tipo-de-lugar" className="transition hover:text-neutral-900 dark:hover:text-white">
+              <Link href="/necesidades" className="transition hover:text-neutral-900 dark:hover:text-white">
                 Qué necesitas
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/#kits" className="transition hover:text-neutral-900 dark:hover:text-white">
+              <Link href="/kits" className="transition hover:text-neutral-900 dark:hover:text-white">
                 Kits listos para instalar
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/#catalogo" className="transition hover:text-neutral-900 dark:hover:text-white">
+              <Link href="/catalogo" className="transition hover:text-neutral-900 dark:hover:text-white">
                 Catálogo técnico
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/#contacto" className="transition hover:text-neutral-900 dark:hover:text-white">
+              <Link href="/contacto" className="transition hover:text-neutral-900 dark:hover:text-white">
                 Contacto
-              </a>
+              </Link>
             </li>
           </ul>
         </div>

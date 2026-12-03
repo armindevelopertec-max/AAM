@@ -19,6 +19,130 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/*
+ * Escala dorada de SEGTECAM (derivada del wordmark: #FACC15 -> #D4AF37 -> #B48312).
+ * Reemplaza al verde como color de acento de la marca.
+ * Contraste verificado: gold-600 sobre blanco = 4.86:1 (AA texto normal),
+ * gold-700 sobre blanco = 6.77:1, gold-400 sobre fondo oscuro = 9.42:1.
+ */
+@theme {
+  --color-gold-50: #fdf9ec;
+  --color-gold-100: #f8eecb;
+  --color-gold-200: #efdca6;
+  --color-gold-300: #e3c878;
+  --color-gold-400: #d4af37;
+  --color-gold-500: #b48312;
+  --color-gold-600: #96690d;
+  --color-gold-700: #7a540a;
+  --color-gold-800: #5f4007;
+  --color-gold-900: #402b04;
+  --color-gold-950: #241802;
+}
+
+/*
+ * Colores oficiales de las marcas que distribuimos.
+ *
+ * `marca-*` son los tonos de marca puros: solo para uso decorativo
+ * (carrusel, degradados, bordes), nunca como color de texto.
+ *
+ * `marca-*-texto` son las variantes oscurecidas/aclaredas segun el tema,
+ * pensadas para texto sobre fondo blanco o oscuro. Todas cumplen AA (>=4.5:1)
+ * para texto normal:
+ *   claro: dahua 7.1:1 | hikvision 7.1:1 | imou 5.3:1 | dimax 4.9:1
+ *   oscuro: dahua 5.2:1 | hikvision 4.8:1 | imou 8.1:1 | dimax 5.5:1
+ */
+@theme {
+  --color-marca-dahua: #e30801;
+  --color-marca-hikvision: #d71820;
+  --color-marca-imou: #f18d00;
+  --color-marca-dimax: #0090c5;
+  --color-marca-hikgray: #6c6e71;
+
+  /* Sobre fondo claro (texto) */
+  --color-marca-dahua-texto: #b30600;
+  --color-marca-hikvision-texto: #b0131a;
+  --color-marca-imou-texto: #9a5e00;
+  --color-marca-dimax-texto: #007a99;
+
+  /* Sobre fondo oscuro (texto) */
+  --color-marca-dahua-texto-dark: #f04039;
+  --color-marca-hikvision-texto-dark: #e8383f;
+  --color-marca-imou-texto-dark: #f18d00;
+  --color-marca-dimax-texto-dark: #0090c5;
+
+  /* Fondos suaves (badges, etiquetas) para modo claro */
+  --color-marca-dahua-tint: #fdeceb;
+  --color-marca-hikvision-tint: #fdecee;
+  --color-marca-imou-tint: #fdf2e3;
+  --color-marca-dimax-tint: #e6f4f9;
+
+  /* Fondos suaves para modo oscuro */
+  --color-marca-dahua-tint-dark: #3b100e;
+  --color-marca-hikvision-tint-dark: #3b0f13;
+  --color-marca-imou-tint-dark: #3a2808;
+  --color-marca-dimax-tint-dark: #0b2c38;
+}
+
+/*
+ * Texto con degradado de marcas: rojo Dahua -> naranja Imou -> cian Dimax.
+ * Se usa en los titulos mas relevantes (h1) para que se vea de inmediato que
+ * la tienda distribuye estas marcas. Los tonos son las variantes "-texto",
+ * que cumplen AA sobre fondo claro; en oscuro se usan las "-texto-dark".
+ */
+.marcas-texto {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-marca-dahua-texto),
+    var(--color-marca-imou-texto) 45%,
+    var(--color-marca-dimax-texto)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme="dark"] .marcas-texto {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-marca-dahua-texto-dark),
+    var(--color-marca-imou-texto-dark) 45%,
+    var(--color-marca-dimax-texto-dark)
+  );
+}
+
+/* Filete con los colores de marca (subtitulos, separadores). */
+.marcas-filo {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-marca-dahua),
+    var(--color-marca-imou) 45%,
+    var(--color-marca-dimax)
+  );
+}
+
+@keyframes marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  animation: marquee-scroll 30s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

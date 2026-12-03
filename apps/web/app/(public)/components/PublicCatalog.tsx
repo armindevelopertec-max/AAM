@@ -9,8 +9,9 @@ import {
   type PublicCatalogItem,
 } from "../../lib/api";
 import { useQuoteCart } from "./QuoteCartProvider";
+import { marcaColorClass } from "../lib/marcaColor";
 
-export default function PublicCatalog() {
+export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?: boolean }) {
   const { addItem, setOpen } = useQuoteCart();
   const [grupos, setGrupos] = useState<Array<{ key: CatalogGroup; label: string }>>([]);
   const [items, setItems] = useState<PublicCatalogItem[]>([]);
@@ -56,15 +57,17 @@ export default function PublicCatalog() {
   };
 
   return (
-    <section id="catalogo" className="border-t border-neutral-200 dark:border-neutral-800">
+    <section id="catalogo" className={conEncabezado ? "border-t border-neutral-200 dark:border-neutral-800" : ""}>
       <div className="mx-auto max-w-6xl px-4 py-16">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-bold">Catálogo técnico</h2>
-          <p className="mt-3 text-neutral-600 dark:text-neutral-400">
-            Equipos que puedes sumar a tu consulta. Sin precios: arma tu lista y
-            te cotizamos según tu proyecto.
-          </p>
-        </div>
+        {conEncabezado && (
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="marcas-texto text-3xl font-bold">Catálogo técnico</h2>
+            <p className="mt-3 text-neutral-600 dark:text-neutral-400">
+              Equipos que puedes sumar a tu consulta. Sin precios: arma tu lista
+              y te cotizamos según tu proyecto.
+            </p>
+          </div>
+        )}
 
         <div className="mt-8 flex flex-wrap justify-center gap-2">
           <Filtro
@@ -134,7 +137,7 @@ export default function PublicCatalog() {
                       </div>
                     )}
                     {item.recomendado && (
-                      <span className="absolute left-3 top-3 rounded-full bg-green-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+                      <span className="absolute left-3 top-3 rounded-full bg-gold-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
                         Recomendado
                       </span>
                     )}
@@ -143,6 +146,14 @@ export default function PublicCatalog() {
                   <div className="flex flex-1 flex-col gap-2 p-4">
                     <h3 className="text-sm font-bold leading-snug">{item.nombre}</h3>
 
+                    {item.marca && (
+                      <span
+                        className={`w-fit text-[10px] font-bold uppercase tracking-wide ${marcaColorClass(item.marca) ?? "text-neutral-500 dark:text-neutral-400"}`}
+                      >
+                        {item.marca}
+                      </span>
+                    )}
+
                     {item.beneficios.length > 0 ? (
                       <ul className="space-y-1">
                         {item.beneficios.map((b) => (
@@ -150,7 +161,7 @@ export default function PublicCatalog() {
                             key={b}
                             className="flex items-start gap-1.5 text-xs text-neutral-600 dark:text-neutral-400"
                           >
-                            <span className="mt-0.5 text-green-600 dark:text-green-400">
+                            <span className="mt-0.5 text-gold-700 dark:text-gold-400">
                               ✓
                             </span>
                             {b}
@@ -180,7 +191,7 @@ export default function PublicCatalog() {
 
                     <button
                       onClick={() => agregar(item)}
-                      className="mt-auto rounded-lg border border-green-600 px-4 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-600 hover:text-white dark:text-green-400 dark:hover:bg-green-500"
+                      className="mt-auto rounded-lg border border-gold-600 px-4 py-2 text-sm font-semibold text-gold-700 transition hover:bg-gold-600 hover:text-white dark:text-gold-400 dark:hover:bg-gold-400 dark:hover:text-neutral-950"
                     >
                       Añadir a consulta
                     </button>

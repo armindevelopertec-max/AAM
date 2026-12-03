@@ -37,12 +37,16 @@ export default function QuoteCartProvider({ children }: { children: React.ReactN
   const [open, setOpen] = useState(false);
   const [escenario, setEscenario] = useState<string | null>(null);
 
-  // La lista se conserva al recargar la página (el visitante arma su
-  // consulta en varias visitas).
+  // La lista y el tipo de lugar elegido se conservan al recargar la página
+  // (el visitante arma su consulta en varias visitas y puede elegir "hogar"
+  // en /necesidades y ver esa misma seleccion en /kits).
   useEffect(() => {
     try {
       const raw = localStorage.getItem("segtecam-quote-cart");
       if (raw) setItems(JSON.parse(raw) as QuoteCartItem[]);
+
+      const escenarioGuardado = localStorage.getItem("segtecam-escenario");
+      if (escenarioGuardado) setEscenario(escenarioGuardado);
     } catch {
       // localStorage no disponible: se sigue sin persistencia
     }
@@ -69,6 +73,16 @@ export default function QuoteCartProvider({ children }: { children: React.ReactN
       }
       return [...current, item];
     });
+  }, []);
+
+  const setEscenarioPersistido = useCallback((key: string | null) => {
+    setEscenario(key);
+    try {
+      if (key) localStorage.setItem("segtecam-escenario", key);
+      else localStorage.removeItem("segtecam-escenario");
+    } catch {
+      // ignorado
+    }
   }, []);
 
   const removeItem = useCallback((key: string) => {
@@ -98,14 +112,14 @@ export default function QuoteCartProvider({ children }: { children: React.ReactN
       count,
       open,
       escenario,
-      setEscenario,
+      setEscenario: setEscenarioPersistido,
       addItem,
       removeItem,
       setQuantity,
       clear,
       setOpen,
     }),
-    [items, count, open, escenario, addItem, removeItem, setQuantity, clear],
+    [items, count, open, escenario, setEscenarioPersistido, addItem, removeItem, setQuantity, clear],
   );
 
   return (

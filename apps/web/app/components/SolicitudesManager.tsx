@@ -91,7 +91,7 @@ export default function SolicitudesManager() {
     setError(null);
     try {
       const quote = await createQuoteFromSolicitud(id);
-      router.push(`/quotes?quote=${quote.id}`);
+      router.push(`/admin/quotes?quote=${quote.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al crear la cotización");
     } finally {
@@ -263,7 +263,7 @@ export default function SolicitudesManager() {
                   onClick={() => void guardarEstado(seleccion.id, e.value, notas)}
                   className={`rounded-md border px-3 py-1.5 text-xs font-bold transition ${
                     seleccion.estado === e.value
-                      ? "border-green-600 bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400"
+                      ? "border-gold-600 bg-gold-50 text-gold-700 dark:bg-gold-950 dark:text-gold-400"
                       : "border-neutral-300 text-neutral-600 hover:border-neutral-400 dark:border-neutral-700 dark:text-neutral-300"
                   }`}
                 >
@@ -274,7 +274,7 @@ export default function SolicitudesManager() {
               <button
                 onClick={() => void cotizar(seleccion.id)}
                 disabled={buscando}
-                className="ml-auto rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-50"
+                className="ml-auto rounded-md bg-gold-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-gold-700 disabled:opacity-50"
               >
                 {buscando
                   ? "Generando…"
@@ -305,7 +305,7 @@ function Badge({ estado }: { estado: Solicitud["estado"] }) {
   const styles: Record<Solicitud["estado"], string> = {
     nueva: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
     en_revision: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
-    cotizada: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-400",
+    cotizada: "bg-gold-100 text-gold-700 dark:bg-gold-950 dark:text-gold-400",
     descartada: "bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400",
   };
   const label =

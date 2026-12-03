@@ -886,7 +886,7 @@ export default function CartDock() {
         <button
           onClick={() => openDock("pos")}
           aria-label="Carrito POS"
-          className="relative flex h-14 items-center gap-2 rounded-full bg-green-600 px-4 text-white shadow-xl shadow-green-600/30 transition hover:bg-green-700 active:scale-95 dark:bg-green-600"
+          className="relative flex h-14 items-center gap-2 rounded-full bg-gold-600 px-4 text-white shadow-xl shadow-gold-600/30 transition hover:bg-gold-700 active:scale-95 dark:bg-gold-600"
         >
           <svg
             viewBox="0 0 24 24"
@@ -1167,10 +1167,10 @@ export default function CartDock() {
         </p>
       )}
       {success && (
-        <p className="fixed bottom-24 left-4 right-4 z-[80] flex max-w-none items-start gap-2 rounded-lg border border-green-300 bg-white p-3 text-sm font-medium text-green-700 shadow-lg sm:left-auto sm:right-6 sm:max-w-sm dark:border-green-800 dark:bg-neutral-900 dark:text-green-400">
+        <p className="fixed bottom-24 left-4 right-4 z-[80] flex max-w-none items-start gap-2 rounded-lg border border-gold-300 bg-white p-3 text-sm font-medium text-gold-700 shadow-lg sm:left-auto sm:right-6 sm:max-w-sm dark:border-gold-800 dark:bg-neutral-900 dark:text-gold-400">
           <span
             aria-hidden
-            className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-green-600 text-[10px] font-bold text-white"
+            className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-gold-600 text-[10px] font-bold text-white"
           >
             ✓
           </span>

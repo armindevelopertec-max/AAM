@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { submitContactForm, type ContactFormInput } from "../../lib/api";
 
-export default function ContactForm() {
+export default function ContactForm({ conEncabezado = true }: { conEncabezado?: boolean }) {
   const [formData, setFormData] = useState<ContactFormInput>({
     name: "",
     email: "",
@@ -46,15 +46,17 @@ export default function ContactForm() {
   return (
     <section className="mx-auto max-w-5xl px-4 py-16">
       <div className="mx-auto max-w-xl">
-        <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold">Contáctanos</h2>
-          <p className="mt-2 text-neutral-600 dark:text-neutral-400">
-            ¿Interesado en un kit? ¿Necesitas instalación? Escríbenos y te responderemos a la brevedad.
-          </p>
-        </div>
+        {conEncabezado && (
+          <div className="text-center mb-8">
+            <h2 className="marcas-texto text-3xl font-bold">Contáctanos</h2>
+            <p className="mt-2 text-neutral-600 dark:text-neutral-400">
+              ¿Interesado en un kit? ¿Necesitas instalación? Escríbenos y te responderemos a la brevedad.
+            </p>
+          </div>
+        )}
 
         {status === "success" && (
-          <div className="mb-6 rounded-lg border border-green-200 bg-green-50 p-4 text-green-600 dark:border-green-800 dark:bg-green-950 dark:text-green-400">
+          <div className="mb-6 rounded-lg border border-gold-200 bg-gold-50 p-4 text-gold-700 dark:border-gold-800 dark:bg-gold-950 dark:text-gold-400">
             {successMessage}
           </div>
         )}

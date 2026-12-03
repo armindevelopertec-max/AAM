@@ -10,7 +10,7 @@ export default function QuoteCartDock() {
   return (
     <button
       onClick={() => setOpen(!open)}
-      className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-green-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-green-600/30 transition hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 dark:bg-green-500 dark:hover:bg-green-400 dark:focus:ring-offset-neutral-900"
+      className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-gold-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-gold-600/30 transition hover:bg-gold-700 focus:outline-none focus:ring-2 focus:ring-gold-500 focus:ring-offset-2 dark:bg-gold-400 dark:text-neutral-950 dark:hover:bg-gold-300 dark:focus:ring-offset-neutral-900"
       aria-label={`Tu lista (${count} equipos)`}
     >
       <svg

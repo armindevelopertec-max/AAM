@@ -115,7 +115,7 @@ export default function QuoteCartDrawer() {
 
         <div className="flex-1 px-5 py-4">
           {status === "success" ? (
-            <div className="rounded-xl border border-green-200 bg-green-50 p-5 text-green-700 dark:border-green-800 dark:bg-green-950 dark:text-green-400">
+            <div className="rounded-xl border border-gold-200 bg-gold-50 p-5 text-gold-700 dark:border-gold-800 dark:bg-gold-950 dark:text-gold-400">
               <p className="font-semibold">{successMessage}</p>
               <p className="mt-2 text-sm">
                 Revisamos tu caso y te enviamos una cotización detallada con
@@ -123,7 +123,7 @@ export default function QuoteCartDrawer() {
               </p>
               <button
                 onClick={cerrar}
-                className="mt-4 rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700"
+                className="mt-4 rounded-md bg-gold-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-gold-700"
               >
                 Entendido
               </button>
@@ -233,7 +233,7 @@ export default function QuoteCartDrawer() {
                         onClick={() => setTieneWifi(op.value as "si" | "no")}
                         className={`flex-1 rounded-md border px-3 py-2 text-sm font-medium transition ${
                           tieneWifi === op.value
-                            ? "border-green-600 bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400"
+                            ? "border-gold-600 bg-gold-50 text-gold-700 dark:bg-gold-950 dark:text-gold-400"
                             : "border-neutral-300 hover:border-neutral-400 dark:border-neutral-700"
                         }`}
                       >
@@ -327,7 +327,7 @@ export default function QuoteCartDrawer() {
                 <button
                   type="submit"
                   disabled={status === "sending" || items.length === 0}
-                  className="w-full rounded-md bg-green-600 px-4 py-3 font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full rounded-md bg-gold-600 px-4 py-3 font-semibold text-white transition hover:bg-gold-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {status === "sending" ? "Enviando…" : "Solicitar cotización formal"}
                 </button>

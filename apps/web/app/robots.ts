@@ -9,22 +9,13 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        // Solo el panel interno y la API. Las páginas públicas de kit
-        // (/kits/<id>) sí se indexan: viven bajo /kits y el robots.txt
-        // estándar no permite bloquear un prefijo sin bloquearlas.
+        // Solo el panel interno (/admin) y la API. Las páginas públicas
+        // (/kits, /catalogo, /contacto, /necesidades y /kits/<id>) sí se
+        // indexan.
         disallow: [
           "/api/",
           "/login",
-          "/dashboard",
-          "/pos",
-          "/sales",
-          "/quotes",
-          "/products",
-          "/catalogo",
-          "/users",
-          "/auditoria",
-          "/seguimiento",
-          "/solicitudes",
+          "/admin/",
         ],
       },
     ],

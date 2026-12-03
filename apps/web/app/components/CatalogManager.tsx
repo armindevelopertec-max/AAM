@@ -461,7 +461,7 @@ export default function CatalogManager() {
                       {item.datosCrudos.precioRegular} {item.datosCrudos.moneda}
                     </span>
                     {item.datosCrudos.precioOferta > 0 && (
-                      <span className="font-medium text-green-600 dark:text-green-400">
+                      <span className="font-medium text-gold-700 dark:text-gold-400">
                         Oferta: {item.datosCrudos.precioOferta} {item.datosCrudos.moneda}
                       </span>
                     )}
@@ -480,7 +480,7 @@ export default function CatalogManager() {
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold sm:text-xs ${
                         hasStock(item.datosCrudos)
-                          ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
+                          ? "bg-gold-100 text-gold-700 dark:bg-gold-900 dark:text-gold-300"
                           : "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
                       }`}
                     >
@@ -489,7 +489,7 @@ export default function CatalogManager() {
                         : "Sin stock"}
                     </span>
                     {item.visibleEnWeb && (
-                      <span className="rounded-full bg-green-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                      <span className="rounded-full bg-gold-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
                         En la web
                       </span>
                     )}
@@ -728,7 +728,7 @@ function PublicoEditor({
   }
 
   return (
-    <div className="mt-3 rounded-lg border border-green-200 bg-green-50/40 p-3 dark:border-green-900 dark:bg-green-950/20">
+    <div className="mt-3 rounded-lg border border-gold-200 bg-gold-50/40 p-3 dark:border-gold-900 dark:bg-gold-950/20">
       <p className="mb-2 text-sm font-medium">
         Publicación en la web pública (sin precio)
       </p>
@@ -770,7 +770,7 @@ function PublicoEditor({
           type="button"
           onClick={() => void handleSave()}
           disabled={loading}
-          className="rounded-md bg-green-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-green-700 disabled:opacity-50"
+          className="rounded-md bg-gold-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-gold-700 disabled:opacity-50"
         >
           {loading ? "Guardando..." : "Guardar publicación"}
         </button>

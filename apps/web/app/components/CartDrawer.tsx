@@ -83,7 +83,7 @@ export default function CartDrawer({
         <button
           onClick={() => setOpen(true)}
           aria-label={title}
-          className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-green-600 text-white shadow-xl shadow-green-600/30 transition hover:bg-green-700 active:scale-95 dark:bg-green-600"
+          className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-gold-600 text-white shadow-xl shadow-gold-600/30 transition hover:bg-gold-700 active:scale-95 dark:bg-gold-600"
         >
           <svg
             viewBox="0 0 24 24"
@@ -246,7 +246,7 @@ export default function CartDrawer({
                                   ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
                                   : line.unitPrice < line.costPrice * 1.4
                                     ? "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300"
-                                    : "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
+                                    : "bg-gold-100 text-gold-700 dark:bg-gold-900 dark:text-gold-300"
                               }`}
                             >
                               −{discountPct}%
@@ -312,7 +312,7 @@ export default function CartDrawer({
                     {formatMoney(subtotalOriginal, moneda)}
                   </span>
                 </div>
-                <div className="flex justify-between text-sm text-green-600 dark:text-green-400">
+                <div className="flex justify-between text-sm text-gold-700 dark:text-gold-400">
                   <span>
                     Ahorro (
                     {subtotalOriginal > 0
@@ -351,7 +351,7 @@ export default function CartDrawer({
             <button
               onClick={onAction}
               disabled={disabled}
-              className="mt-3 w-full rounded-xl bg-green-600 px-4 py-3 text-base font-bold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="mt-3 w-full rounded-xl bg-gold-600 px-4 py-3 text-base font-bold text-white transition hover:bg-gold-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {busy ? actionBusyLabel ?? actionLabel : actionLabel}
             </button>

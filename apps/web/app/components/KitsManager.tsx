@@ -177,7 +177,7 @@ export default function KitsManager() {
       }
     };
     void fetchSeed();
-    router.replace("/kits");
+    router.replace("/admin/kits");
   }, [desde, router, resolveImages, resetKit, setKitLines, setKitName, openDock]);
 
   const startEdit = useCallback(
@@ -380,7 +380,7 @@ export default function KitsManager() {
                             onClick={() => void toggleEscenario(item, esc.key)}
                             className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                               activo
-                                ? "border-green-600 bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400"
+                                ? "border-gold-600 bg-gold-50 text-gold-700 dark:bg-gold-950 dark:text-gold-400"
                                 : "border-neutral-300 text-neutral-500 hover:border-neutral-400 dark:border-neutral-700"
                             }`}
                           >
@@ -391,7 +391,7 @@ export default function KitsManager() {
                     </div>
                   </div>
                   <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-2">
-                    <span className="text-base font-bold text-green-600 dark:text-green-400">
+                    <span className="text-base font-bold text-gold-700 dark:text-gold-400">
                       {formatMoney(kitTotal(item), item.items[0]?.moneda ?? "BOB")}
                     </span>
                     <div className="flex gap-2">

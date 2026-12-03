@@ -158,7 +158,7 @@ export default function PublicKits() {
               </p>
 
               <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-                <span className="text-lg font-bold text-green-600 dark:text-green-400">
+                <span className="text-lg font-bold text-gold-700 dark:text-gold-400">
                   {formatMoney(total, currency)}
                 </span>
                 {hasFixedPrice && (
@@ -171,7 +171,7 @@ export default function PublicKits() {
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <button
                   onClick={() => agregar(kit)}
-                  className="flex-1 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700"
+                  className="flex-1 rounded-lg bg-gold-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-gold-700"
                 >
                   Agregar a mi consulta
                 </button>

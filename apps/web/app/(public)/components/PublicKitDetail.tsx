@@ -30,7 +30,7 @@ export default function PublicKitDetail({ kit, itemImages }: PublicKitDetailProp
     <div className="mx-auto max-w-5xl px-4 py-8">
       {/* Back link */}
       <Link
-        href="/#kits"
+        href="/kits"
         className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white mb-6"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -69,7 +69,7 @@ export default function PublicKitDetail({ kit, itemImages }: PublicKitDetailProp
             </p>
           )}
           <div className="flex items-center gap-4 pt-4 border-t border-neutral-200 dark:border-neutral-800">
-            <span className="text-lg font-bold text-green-600 dark:text-green-400">
+            <span className="text-lg font-bold text-gold-700 dark:text-gold-400">
               {formatMoney(
                 kit.priceOverride != null && kit.priceOverride > 0 ? kit.priceOverride : kit.subtotal,
                 kit.items[0]?.moneda ?? "BOB"
@@ -137,12 +137,12 @@ export default function PublicKitDetail({ kit, itemImages }: PublicKitDetailProp
       <div className="mt-12 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
         <button
           onClick={agregar}
-          className="inline-flex items-center justify-center gap-2 rounded-md bg-green-600 px-6 py-3 font-semibold text-white transition hover:bg-green-700"
+          className="inline-flex items-center justify-center gap-2 rounded-md bg-gold-600 px-6 py-3 font-semibold text-white transition hover:bg-gold-700"
         >
           Agregar a mi consulta
         </button>
         <Link
-          href="/#contacto"
+          href="/contacto"
           className="inline-flex items-center gap-2 rounded-md border border-neutral-300 px-6 py-3 font-medium text-neutral-900 transition hover:border-neutral-400 dark:border-neutral-700 dark:text-white"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

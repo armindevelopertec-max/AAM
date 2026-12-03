@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
 import Hero from "./components/Hero";
-import TypeOfPlace from "./components/TypeOfPlace";
-import PublicKits from "./components/PublicKits";
-import PublicCatalog from "./components/PublicCatalog";
+import BrandsCarousel from "./components/BrandsCarousel";
 import HowWeWork from "./components/HowWeWork";
-import CompanyInfo from "./components/CompanyInfo";
-import ContactForm from "./components/ContactForm";
 import { SITE_URL } from "../sitemap";
 
 export const metadata: Metadata = {
@@ -15,36 +11,73 @@ export const metadata: Metadata = {
   alternates: { canonical: SITE_URL },
 };
 
+const SECCIONES = [
+  {
+    href: "/necesidades",
+    titulo: "Qué necesitas",
+    texto:
+      "Dinos qué quieres proteger: hogar, tienda u oficina, o un espacio exterior. Te guiamos al equipo correcto.",
+    cta: "Elegir mi caso",
+  },
+  {
+    href: "/kits",
+    titulo: "Kits",
+    texto:
+      "Paquetes completos de cámaras, grabador y disco duro, listos para instalar con el cableado incluido.",
+    cta: "Ver kits",
+  },
+  {
+    href: "/catalogo",
+    titulo: "Catálogo",
+    texto:
+      "Equipos sueltos para armar tu consulta: cámaras IP, DVR, NVR, discos duros y accesorios.",
+    cta: "Ver catálogo",
+  },
+  {
+    href: "/contacto",
+    titulo: "Contacto",
+    texto:
+      "Cuéntanos tu proyecto y te enviamos una cotización detallada con materiales e instalación.",
+    cta: "Pedir cotización",
+  },
+];
+
 export default function PublicHomePage() {
   return (
     <div className="flex flex-col">
       <Hero />
 
-      <TypeOfPlace />
-
-      <section id="kits" className="mx-auto max-w-6xl px-4 py-16">
+      <section className="mx-auto max-w-6xl px-4 py-16">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-bold">Kits listos para instalar</h2>
+          <h2 className="marcas-texto text-3xl font-bold">Empieza por donde quieras</h2>
           <p className="mt-3 text-neutral-600 dark:text-neutral-400">
-            Paquetes completos que puedes pedir tal cual: cámaras, grabador,
-            disco duro y la instalación base.
+            Cada sección tiene su propia página, con el mismo menú y la misma
+            lista de cotización siempre a mano.
           </p>
         </div>
 
-        <div className="mt-10">
-          <PublicKits />
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {SECCIONES.map((s) => (
+            <a
+              key={s.href}
+              href={s.href}
+              className="group flex flex-col rounded-2xl border border-neutral-200 bg-white p-6 transition hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700"
+            >
+              <h3 className="text-lg font-bold">{s.titulo}</h3>
+              <p className="mt-2 flex-1 text-sm text-neutral-600 dark:text-neutral-400">
+                {s.texto}
+              </p>
+              <span className="mt-5 text-sm font-semibold text-gold-700 dark:text-gold-400">
+                {s.cta} →
+              </span>
+            </a>
+          ))}
         </div>
       </section>
 
-      <PublicCatalog />
+      <BrandsCarousel />
 
       <HowWeWork />
-
-      <CompanyInfo />
-
-      <section className="border-t border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-950">
-        <ContactForm />
-      </section>
     </div>
   );
 }

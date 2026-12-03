@@ -22,7 +22,7 @@ export default function HowWeWork() {
     <section className="border-t border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-950">
       <div className="mx-auto max-w-6xl px-4 py-16">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-bold">Cómo trabajamos</h2>
+          <h2 className="marcas-texto text-3xl font-bold">Cómo trabajamos</h2>
           <p className="mt-3 text-neutral-600 dark:text-neutral-400">
             Cuatro pasos simples para pasar de la duda a un sistema funcionando.
           </p>
@@ -34,7 +34,7 @@ export default function HowWeWork() {
               key={paso.titulo}
               className="relative flex flex-col rounded-2xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-green-600 text-sm font-bold text-white">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gold-600 text-sm font-bold text-white">
                 {i + 1}
               </span>
               <h3 className="mt-4 text-base font-bold leading-snug">

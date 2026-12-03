@@ -10,7 +10,7 @@ type Escenario = {
   icono: React.ReactNode;
 };
 
-const ESCENARIOS: Escenario[] = [
+export const ESCENARIOS: Escenario[] = [
   {
     key: "hogar",
     titulo: "Hogar o departamento",
@@ -61,11 +61,20 @@ const ESCENARIOS: Escenario[] = [
   },
 ];
 
-export default function TypeOfPlace() {
+export default function TypeOfPlace({
+  alElegir,
+}: {
+  /** Callback al elegir un escenario. Por defecto desplaza a la seccion de kits. */
+  alElegir?: (key: string) => void;
+}) {
   const { escenario, setEscenario } = useQuoteCart();
 
   const elegir = (key: string) => {
     setEscenario(key);
+    if (alElegir) {
+      alElegir(key);
+      return;
+    }
     const destino = document.getElementById("kits");
     destino?.scrollIntoView({ behavior: "smooth" });
   };
@@ -73,7 +82,7 @@ export default function TypeOfPlace() {
   return (
     <section id="tipo-de-lugar" className="mx-auto max-w-6xl px-4 py-16">
       <div className="mx-auto max-w-2xl text-center">
-        <h2 className="text-3xl font-bold">¿Qué quieres proteger?</h2>
+        <h2 className="marcas-texto text-3xl font-bold">¿Qué quieres proteger?</h2>
         <p className="mt-3 text-neutral-600 dark:text-neutral-400">
           No hace falta que sepas de cámaras. Elegí el tipo de lugar y te
           mostramos los kits y equipos indicados para ese caso.
@@ -89,14 +98,14 @@ export default function TypeOfPlace() {
               onClick={() => elegir(esc.key)}
               className={`group flex flex-col rounded-2xl border p-6 text-left transition ${
                 activo
-                  ? "border-green-600 bg-green-50/60 shadow-lg dark:border-green-500 dark:bg-green-950/40"
+                  ? "border-gold-600 bg-gold-50/60 shadow-lg dark:border-gold-500 dark:bg-gold-950/40"
                   : "border-neutral-200 bg-white hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700"
               }`}
             >
               <span
                 className={`flex h-11 w-11 items-center justify-center rounded-xl ${
                   activo
-                    ? "bg-green-600 text-white"
+                    ? "bg-gold-600 text-white"
                     : "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
                 }`}
               >
@@ -125,7 +134,7 @@ export default function TypeOfPlace() {
                     key={b}
                     className="flex items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300"
                   >
-                    <span className="mt-0.5 text-green-600 dark:text-green-400">
+                    <span className="mt-0.5 text-gold-700 dark:text-gold-400">
                       ✓
                     </span>
                     {b}
@@ -133,7 +142,7 @@ export default function TypeOfPlace() {
                 ))}
               </ul>
 
-              <span className="mt-5 text-sm font-semibold text-green-700 dark:text-green-400">
+              <span className="mt-5 text-sm font-semibold text-gold-700 dark:text-gold-400">
                 {activo ? "Mostrando kits para este caso →" : "Ver kits →"}
               </span>
             </button>
