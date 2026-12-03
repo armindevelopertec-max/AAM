@@ -35,6 +35,7 @@ export class QuotesController {
       createQuoteDto,
       user.storeId,
       user.name,
+      user.id,
     );
     await this.audit.log({
       storeId: user.storeId,
@@ -61,16 +62,20 @@ export class QuotesController {
       query.limit != null ? parseInt(query.limit, 10) || 10 : undefined;
     const limit =
       limitRaw != null ? Math.min(100, Math.max(1, limitRaw)) : undefined;
-    return this.quotesService.findAll(user.storeId, {
-      ...(page != null ? { page } : {}),
-      ...(page != null && limit != null ? { limit } : {}),
-      search: query.search,
-    });
+    return this.quotesService.findAll(
+      user.storeId,
+      {
+        ...(page != null ? { page } : {}),
+        ...(page != null && limit != null ? { limit } : {}),
+        search: query.search,
+      },
+      user,
+    );
   }
 
   @Get(':id')
   findOne(@Param('id') id: string, @CurrentUser() user: User) {
-    return this.quotesService.findOne(id, user.storeId);
+    return this.quotesService.findOne(id, user.storeId, user);
   }
 
   @Patch(':id/status')
@@ -83,6 +88,7 @@ export class QuotesController {
       id,
       updateQuoteStatusDto.status,
       user.storeId,
+      user,
     );
   }
 
@@ -92,6 +98,7 @@ export class QuotesController {
       id,
       user.storeId,
       user.name,
+      user,
     );
     await this.audit.log({
       storeId: user.storeId,
@@ -110,21 +117,33 @@ export class QuotesController {
   }
 
   @Post(':id/pdf')
-  generatePdf(@Param('id') id: string, @CurrentUser() user: User) {
-    return this.quotesService.generatePdf(id, user.storeId);
+  generatePdf(
+    @Param('id') id: string,
+    @CurrentUser() user: User,
+    @Query('theme') theme?: string,
+  ) {
+    return this.quotesService.generatePdf(
+      id,
+      user.storeId,
+      theme === 'light' ? 'light' : 'dark',
+      user,
+    );
   }
 
   @Get(':id/pdf')
   async downloadPdf(
     @Param('id') id: string,
     @CurrentUser() user: User,
+    @Query('theme') theme: string | undefined,
     @Res() res: Response,
   ) {
     try {
-      await this.quotesService.generatePdf(id, user.storeId);
+      const t = theme === 'light' ? 'light' : 'dark';
+      await this.quotesService.generatePdf(id, user.storeId, t, user);
       const { buffer, contentType } = await this.quotesService.getQuotePdf(
         id,
         user.storeId,
+        user,
       );
       res.set({
         'Content-Type': contentType,
@@ -137,6 +156,36 @@ export class QuotesController {
     }
   }
 
+  @Get(':id/image')
+  async downloadImage(
+    @Param('id') id: string,
+    @CurrentUser() user: User,
+    @Query('format') format: string | undefined,
+    @Query('theme') theme: string | undefined,
+    @Res() res: Response,
+  ) {
+    try {
+      const t = theme === 'light' ? 'light' : 'dark';
+      await this.quotesService.generatePdf(id, user.storeId, t, user);
+      const image = await this.quotesService.getQuoteImage(
+        id,
+        user.storeId,
+        format === 'png' ? 'png' : 'jpeg',
+        t,
+        user,
+      );
+      const ext = image.contentType === 'image/png' ? 'png' : 'jpg';
+      res.set({
+        'Content-Type': image.contentType,
+        'Content-Disposition': `attachment; filename="${image.number}.${ext}"`,
+        'Cache-Control': 'no-store',
+      });
+      res.end(image.buffer);
+    } catch (err) {
+      res.status(404).json({ error: 'Imagen no generada' });
+    }
+  }
+
   @Get(':id/excel')
   async downloadExcel(
     @Param('id') id: string,
@@ -144,7 +193,11 @@ export class QuotesController {
     @Res() res: Response,
   ) {
     try {
-      const buffer = await this.quotesService.generateExcel(id, user.storeId);
+      const buffer = await this.quotesService.generateExcel(
+        id,
+        user.storeId,
+        user,
+      );
       const quote = await this.quotesService.findOne(id, user.storeId);
       res.set({
         'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -164,8 +217,8 @@ export class QuotesController {
     @Res() res: Response,
   ) {
     try {
-      const quote = await this.quotesService.findOne(id, user.storeId);
-      const xml = await this.quotesService.generateXml(id, user.storeId);
+      const quote = await this.quotesService.findOne(id, user.storeId, user);
+      const xml = await this.quotesService.generateXml(id, user.storeId, user);
       res.set({
         'Content-Type': 'application/xml',
         'Content-Disposition': `attachment; filename="${quote.number}.xml"`,

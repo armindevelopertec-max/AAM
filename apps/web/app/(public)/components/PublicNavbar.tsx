@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTheme } from "../../components/ThemeProvider";
+import { LogoLockup } from "../../components/BrandLogo";
 import { useEffect, useState } from "react";
 import { useQuoteCart } from "./QuoteCartProvider";
 
@@ -15,11 +16,21 @@ const LINKS = [
 export default function PublicNavbar() {
   const { preference, cycle } = useTheme();
   const [mounted, setMounted] = useState(false);
-  const [menuAbierto, setMenuAbierto] = useState(false);
-  const { count, setOpen } = useQuoteCart();
+  const [open, setOpen] = useState(false);
+  const { count, setOpen: setCartOpen } = useQuoteCart();
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  // Cierra el menú móvil al cambiar de tamaño (vuelve a desktop).
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const onChange = () => {
+      if (mq.matches) setOpen(false);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, []);
 
   const labels: Record<string, string> = {
@@ -28,11 +39,17 @@ export default function PublicNavbar() {
     system: "Automático",
   };
 
+  const close = () => setOpen(false);
+
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/80">
       <nav className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-3">
-        <Link href="/" className="text-xl font-bold" onClick={() => setMounted(true)}>
-          SEGTECAM
+        <Link
+          href="/"
+          className="text-xl font-bold text-neutral-900 dark:text-white"
+          onClick={() => setMounted(true)}
+        >
+          <LogoLockup />
         </Link>
 
         <div className="hidden items-center gap-6 md:flex">
@@ -50,7 +67,7 @@ export default function PublicNavbar() {
         <div className="hidden items-center gap-3 md:flex">
           {count > 0 && (
             <button
-              onClick={() => setOpen(true)}
+              onClick={() => setCartOpen(true)}
               className="rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-green-700"
             >
               Tu lista ({count})
@@ -66,16 +83,16 @@ export default function PublicNavbar() {
         </div>
 
         <button
-          className="md:hidden"
-          onClick={() => setMenuAbierto((v) => !v)}
-          aria-label="Menú"
-          aria-expanded={menuAbierto}
+          className="rounded-md p-1.5 text-neutral-700 transition hover:bg-neutral-100 md:hidden dark:text-neutral-200 dark:hover:bg-neutral-800"
+          onClick={() => setOpen((v) => !v)}
+          aria-label={open ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={open}
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            {menuAbierto ? (
+            {open ? (
               <>
-                <line x1="18" y1="6" x2="6" y2="18" />
                 <line x1="6" y1="6" x2="18" y2="18" />
+                <line x1="18" y1="6" x2="6" y2="18" />
               </>
             ) : (
               <>
@@ -88,15 +105,16 @@ export default function PublicNavbar() {
         </button>
       </nav>
 
-      {menuAbierto && (
+      {/* Menú móvil */}
+      {open && (
         <div className="border-t border-neutral-200 bg-white px-6 py-4 md:hidden dark:border-neutral-800 dark:bg-neutral-900">
           <div className="flex flex-col gap-3">
             {LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                onClick={() => setMenuAbierto(false)}
-                className="text-sm font-medium text-neutral-700 dark:text-neutral-300"
+                onClick={close}
+                className="text-sm font-medium text-neutral-700 transition hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
               >
                 {link.label}
               </a>
@@ -104,21 +122,24 @@ export default function PublicNavbar() {
             {count > 0 && (
               <button
                 onClick={() => {
-                  setMenuAbierto(false);
-                  setOpen(true);
+                  close();
+                  setCartOpen(true);
                 }}
-                className="self-start rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white"
+                className="w-fit rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white"
               >
                 Tu lista ({count})
               </button>
             )}
             <Link
               href="/login"
-              onClick={() => setMenuAbierto(false)}
-              className="self-start rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
+              onClick={close}
+              className="mt-1 w-fit rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium transition hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-500"
             >
               Acceso administradores
             </Link>
+            <div className="mt-1 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+              <ThemeToggle mounted={mounted} preference={preference} cycle={cycle} labels={labels} />
+            </div>
           </div>
         </div>
       )}

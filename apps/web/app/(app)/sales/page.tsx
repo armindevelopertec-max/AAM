@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from "react";
 import SalesManager from "../../components/SalesManager";
+import { useCartStore } from "../../components/CartStore";
 import { getClients, getSales, type Client, type Sale } from "../../lib/api";
 
 export default function SalesPage() {
   const [sales, setSales] = useState<Sale[] | null>(null);
   const [clients, setClients] = useState<Client[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // Se recarga la lista al crear una venta desde el drawer.
+  const { documentsRevision } = useCartStore();
 
   useEffect(() => {
     let active = true;
@@ -24,7 +27,7 @@ export default function SalesPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [documentsRevision]);
 
   if (error) {
     return <p className="text-red-600 dark:text-red-400">{error}</p>;

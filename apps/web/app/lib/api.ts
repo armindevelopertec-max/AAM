@@ -73,6 +73,8 @@ export type Sale = {
   storeId: string;
   number: string;
   followNumber: number | null;
+  /** Código corto alfanumérico que ve el cliente (ej: "xcvg45"). */
+  code: string | null;
   clientId: string | null;
   createdBy: string | null;
   items: SaleItem[];
@@ -107,6 +109,8 @@ export type Quote = {
   storeId: string;
   number: string;
   followNumber: number | null;
+  /** Código corto alfanumérico que ve el cliente (ej: "xcvg45"). */
+  code: string | null;
   clientId: string | null;
   clientName: string;
   createdBy: string | null;
@@ -165,6 +169,8 @@ export type DashboardSummary = {
   products: {
     total: number;
     lowStock: number;
+    /** Productos agotados (stock 0): no se listan en "Stock bajo". */
+    outOfStock: number;
     inventoryValue: number;
     stockValue: number;
   };
@@ -594,17 +600,32 @@ export async function convertQuoteToSale(
   return request(`/quotes/${id}/convert`, { method: "POST" });
 }
 
+/**
+ * Tema activo de la web. Se lee del DOM porque el atributo `data-theme` ya
+ * está aplicado por el ThemeProvider (incluso antes de hidratar).
+ * Se usa para que el PDF salga con el header claro u oscuro según la pantalla.
+ */
+export function currentTheme(): "light" | "dark" {
+  if (typeof document === "undefined") return "light";
+  return document.documentElement.getAttribute("data-theme") === "dark"
+    ? "dark"
+    : "light";
+}
+
 export async function generateQuotePdf(
   id: string,
 ): Promise<{ key: string; quoteNumber: string }> {
-  return request(`/quotes/${id}/pdf`, { method: "POST" });
+  return request(`/quotes/${id}/pdf?theme=${currentTheme()}`, { method: "POST" });
 }
 
 export async function downloadQuotePdf(id: string): Promise<string> {
   const token = getToken();
-  const res = await fetch(`${API_URL}/quotes/${id}/pdf`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
+  const res = await fetch(
+    `${API_URL}/quotes/${id}/pdf?theme=${currentTheme()}`,
+    {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    },
+  );
   if (!res.ok) {
     throw new Error("No se pudo descargar el PDF");
   }
@@ -615,12 +636,12 @@ export async function downloadQuotePdf(id: string): Promise<string> {
 export async function generateSalePdf(
   id: string,
 ): Promise<{ key: string; saleNumber: string }> {
-  return request(`/sales/${id}/pdf`, { method: "POST" });
+  return request(`/sales/${id}/pdf?theme=${currentTheme()}`, { method: "POST" });
 }
 
 export async function downloadSalePdf(id: string): Promise<string> {
   const token = getToken();
-  const res = await fetch(`${API_URL}/sales/${id}/pdf`, {
+  const res = await fetch(`${API_URL}/sales/${id}/pdf?theme=${currentTheme()}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) {
@@ -628,6 +649,59 @@ export async function downloadSalePdf(id: string): Promise<string> {
   }
   const blob = await res.blob();
   return URL.createObjectURL(blob);
+}
+
+export async function downloadQuoteImage(
+  id: string,
+  format: "jpg" | "png" = "jpg",
+): Promise<{ url: string; filename: string }> {
+  const token = getToken();
+  const res = await fetch(
+    `${API_URL}/quotes/${id}/image?format=${format}&theme=${currentTheme()}`,
+    {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    },
+  );
+  if (!res.ok) {
+    throw new Error("No se pudo generar la imagen");
+  }
+  const blob = await res.blob();
+  const filename = filenameFromDisposition(res.headers.get("Content-Disposition"));
+  return { url: URL.createObjectURL(blob), filename };
+}
+
+export async function downloadSaleImage(
+  id: string,
+  format: "jpg" | "png" = "jpg",
+): Promise<{ url: string; filename: string }> {
+  const token = getToken();
+  const res = await fetch(
+    `${API_URL}/sales/${id}/image?format=${format}&theme=${currentTheme()}`,
+    {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    },
+  );
+  if (!res.ok) {
+    throw new Error("No se pudo generar la imagen");
+  }
+  const blob = await res.blob();
+  const filename = filenameFromDisposition(res.headers.get("Content-Disposition"));
+  return { url: URL.createObjectURL(blob), filename };
+}
+
+function filenameFromDisposition(header: string | null): string {
+  if (!header) return "documento";
+  const match = /filename="?([^";]+)"?/i.exec(header);
+  return match ? match[1] : "documento";
+}
+
+export function downloadBlobAsFile(url: string, filename: string): void {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 export async function downloadQuoteExcel(id: string): Promise<string> {
@@ -1130,14 +1204,18 @@ export async function getAuditoria(params?: {
 
 export function formatMoney(value: number, currency = "BOB"): string {
   try {
+    // Sin centavos cuando el importe es entero (Bs 200 en vez de Bs 200,00),
+    // pero mostrando siempre los centavos cuando sí los hay (Bs 30,50).
     return new Intl.NumberFormat("es-BO", {
       style: "currency",
       currency,
-      minimumFractionDigits: 2,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(value);
   } catch {
     const symbol = currency === "Bs." ? "Bs." : currency;
-    return `${value.toFixed(2)} ${symbol}`.trim();
+    const n = Number.isInteger(value) ? String(value) : value.toFixed(2);
+    return `${n} ${symbol}`.trim();
   }
 }
 
