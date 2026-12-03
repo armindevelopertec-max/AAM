@@ -8,6 +8,7 @@ import {
   createScrapedProduct,
   uploadScrapedImages,
   deleteScrapedImage,
+  updateScrapedPublico,
   getScrapedImageUrl,
   type ScrapedProduct,
 } from "../lib/api";
@@ -460,7 +461,7 @@ export default function CatalogManager() {
                       {item.datosCrudos.precioRegular} {item.datosCrudos.moneda}
                     </span>
                     {item.datosCrudos.precioOferta > 0 && (
-                      <span className="font-medium text-green-600 dark:text-green-400">
+                      <span className="font-medium text-gold-700 dark:text-gold-400">
                         Oferta: {item.datosCrudos.precioOferta} {item.datosCrudos.moneda}
                       </span>
                     )}
@@ -479,7 +480,7 @@ export default function CatalogManager() {
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold sm:text-xs ${
                         hasStock(item.datosCrudos)
-                          ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
+                          ? "bg-gold-100 text-gold-700 dark:bg-gold-900 dark:text-gold-300"
                           : "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
                       }`}
                     >
@@ -487,6 +488,11 @@ export default function CatalogManager() {
                         ? `En stock (${item.datosCrudos.stockCantidad})`
                         : "Sin stock"}
                     </span>
+                    {item.visibleEnWeb && (
+                      <span className="rounded-full bg-gold-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                        En la web
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -494,6 +500,12 @@ export default function CatalogManager() {
               {expandedId === item._id && (
                 <div className="mt-3 border-t border-neutral-200 pt-3 sm:mt-4 sm:pt-4 dark:border-neutral-700">
                   <PrecioEditor
+                    product={item}
+                    onSaved={() => {
+                      void fetchData();
+                    }}
+                  />
+                  <PublicoEditor
                     product={item}
                     onSaved={() => {
                       void fetchData();
@@ -675,6 +687,95 @@ function NombreEditor({
         {loading ? "Guardando…" : "Guardar"}
       </button>
       {error && <span className="text-xs text-red-600 dark:text-red-400">{error}</span>}
+    </div>
+  );
+}
+
+function PublicoEditor({
+  product,
+  onSaved,
+}: {
+  product: ScrapedProduct;
+  onSaved: () => void;
+}) {
+  const [visible, setVisible] = useState(!!product.visibleEnWeb);
+  const [recomendado, setRecomendado] = useState(!!product.recomendado);
+  const [beneficios, setBeneficios] = useState(
+    (product.beneficios ?? []).join("\n"),
+  );
+  const [loading, setLoading] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  async function handleSave() {
+    setLoading(true);
+    setMsg(null);
+    try {
+      await updateScrapedPublico(product._id, {
+        visibleEnWeb: visible,
+        recomendado,
+        beneficios: beneficios
+          .split("\n")
+          .map((b) => b.trim())
+          .filter((b) => b.length > 0),
+      });
+      setMsg("Guardado (web pública)");
+      onSaved();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Error al guardar");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="mt-3 rounded-lg border border-gold-200 bg-gold-50/40 p-3 dark:border-gold-900 dark:bg-gold-950/20">
+      <p className="mb-2 text-sm font-medium">
+        Publicación en la web pública (sin precio)
+      </p>
+
+      <div className="flex flex-wrap gap-4">
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={visible}
+            onChange={(e) => setVisible(e.target.checked)}
+            className="h-4 w-4"
+          />
+          Visible en el catálogo técnico
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={recomendado}
+            onChange={(e) => setRecomendado(e.target.checked)}
+            className="h-4 w-4"
+          />
+          Marcar como recomendado
+        </label>
+      </div>
+
+      <label className="mt-3 flex flex-col gap-1 text-xs text-neutral-500">
+        Beneficios para el visitante (uno por línea, máx. 3-5)
+        <textarea
+          value={beneficios}
+          onChange={(e) => setBeneficios(e.target.value)}
+          rows={3}
+          placeholder={"Visión nocturna 25 m\nResistente a la lluvia IP67\nMicrófono integrado"}
+          className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-800"
+        />
+      </label>
+
+      <div className="mt-2 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => void handleSave()}
+          disabled={loading}
+          className="rounded-md bg-gold-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-gold-700 disabled:opacity-50"
+        >
+          {loading ? "Guardando..." : "Guardar publicación"}
+        </button>
+        {msg && <span className="text-xs text-neutral-600 dark:text-neutral-400">{msg}</span>}
+      </div>
     </div>
   );
 }

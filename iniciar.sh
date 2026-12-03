@@ -65,6 +65,22 @@ info "Preparando backend..."
 cd "$API_DIR"
 [ -f .env ] || fail "No existe apps/api/.env"
 
+# Cliente Prisma: debe coincidir con el schema (modelos nuevos).
+info "Generando cliente Prisma..."
+npx prisma generate || fail "Falló prisma generate"
+
+# Migraciones: aplican el schema (columnas, tablas y enums nuevos).
+# Si fallan (p. ej. checksum distinto por una migración aplicada a mano en
+# el servidor) se avisa pero no se detiene el arranque para no dejar el sitio
+# caido; el detalle queda en el log del backend.
+info "Aplicando migraciones de base de datos..."
+if npx prisma migrate deploy > /tmp/aam-migrate.log 2>&1; then
+    tail -3 /tmp/aam-migrate.log
+else
+    echo -e "\e[1;33m[WARN]  \e[0m No se pudieron aplicar las migraciones. Revisá /tmp/aam-migrate.log"
+    tail -10 /tmp/aam-migrate.log
+fi
+
 if [ ! -d dist/src ] || [ -z "$(ls -A dist/src 2>/dev/null)" ]; then
     info "Compilando backend..."
     npm run build || fail "Falló el build del backend"

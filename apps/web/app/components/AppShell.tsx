@@ -2,12 +2,16 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Navbar from "../components/Navbar";
-import { CartProvider } from "../components/CartStore";
-import CartDock from "../components/CartDock";
-import { useAuth } from "../components/AuthProvider";
+import Navbar from "./Navbar";
+import { CartProvider } from "./CartStore";
+import CartDock from "./CartDock";
+import { useAuth } from "./AuthProvider";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+/**
+ * Contenido del panel interno. Vive aparte del layout para que ese pueda
+ * ser un Server Component (necesario para exportar `metadata`).
+ */
+export default function AppShell({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
 

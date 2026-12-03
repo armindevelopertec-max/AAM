@@ -79,9 +79,9 @@ export function LogoNombre({ className, title }: IconProps) {
     >
       <defs>
         <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#FACC15" />
-          <stop offset="50%" stopColor="#D4AF37" />
-          <stop offset="100%" stopColor="#B48312" />
+          <stop offset="0%" stopColor="#E8BE0E" />
+          <stop offset="50%" stopColor="#C79E2C" />
+          <stop offset="100%" stopColor="#A2770E" />
         </linearGradient>
       </defs>
       <g fill="currentColor">

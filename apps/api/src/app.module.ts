@@ -16,6 +16,7 @@ import { PdfModule } from './pdf/pdf.module';
 import { KitsModule } from './kits/kits.module';
 import { AuditModule } from './audit/audit.module';
 import { PublicModule } from './public/public.module';
+import { SolicitudesModule } from './solicitudes/solicitudes.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { PublicModule } from './public/public.module';
     KitsModule,
     AuditModule,
     PublicModule,
+    SolicitudesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

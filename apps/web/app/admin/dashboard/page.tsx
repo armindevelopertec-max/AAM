@@ -44,25 +44,25 @@ export default function DashboardPage() {
       label: "Ventas hoy",
       value: formatMoney(data.sales.todayRevenue, currency),
       sub: `${data.sales.todayCount} operaciones`,
-      href: "/pos",
+      href: "/admin/pos",
     },
     {
       label: "Ventas totales",
       value: formatMoney(data.sales.revenue, currency),
       sub: `${data.sales.total} registradas`,
-      href: "/pos",
+      href: "/admin/pos",
     },
     {
       label: "Cotizaciones pendientes",
       value: String(data.quotes.pending),
       sub: `${data.quotes.total} en total`,
-      href: "/quotes",
+      href: "/admin/quotes",
     },
     {
       label: "Productos con stock bajo",
       value: String(data.products.lowStock),
       sub: "requieren reabastecimiento",
-      href: "/products",
+      href: "/admin/products",
     },
   ];
 
@@ -92,7 +92,7 @@ export default function DashboardPage() {
       <section className="rounded-lg border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold">Stock bajo</h2>
-          <Link href="/products" className="text-sm text-neutral-500 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white">
+          <Link href="/admin/products" className="text-sm text-neutral-500 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white">
             Ver inventario
           </Link>
         </div>
@@ -146,13 +146,13 @@ function StockDonut({ pct }: { pct: number }) {
     clamped === 0
       ? "stroke-neutral-300 dark:stroke-neutral-600"
       : clamped >= 60
-        ? "stroke-green-600 dark:text-green-400"
+        ? "stroke-gold-600 dark:text-gold-400"
         : "stroke-amber-500 dark:text-amber-400";
   const textColor =
     clamped === 0
       ? "fill-neutral-400 dark:fill-neutral-500"
       : clamped >= 60
-        ? "fill-green-700 dark:fill-green-400"
+        ? "fill-gold-700 dark:fill-gold-400"
         : "fill-amber-600 dark:fill-amber-400";
 
   return (

@@ -18,6 +18,7 @@ import {
 import { FilesService } from '../files/files.service';
 import { optimizeImage } from '../files/image-optimizer';
 import { ImportToPostgresDto } from './dto/import-to-postgres.dto';
+import { PatchPublicoDto } from './dto/patch-publico.dto';
 import { PatchPrecioDto } from './dto/patch-precio.dto';
 import { PatchProductoDto } from './dto/patch-product.dto';
 import { CreateManualProductDto } from './dto/create-manual-product.dto';
@@ -379,6 +380,35 @@ export class ScrapingService {
     const product = await this.scrapedProductModel.findByIdAndUpdate(
       id,
       { notas },
+      { new: true },
+    );
+    if (!product)
+      throw new NotFoundException(`Producto scrapeado ${id} no encontrado`);
+    return product;
+  }
+
+  /**
+   * Campos de presentación en la web pública (catálogo técnico).
+   * No incluye precios: el visitante solo ve equipo, especificación y beneficios.
+   */
+  async updatePublico(id: string, dto: PatchPublicoDto) {
+    const existing = await this.scrapedProductModel.findById(id);
+    if (!existing)
+      throw new NotFoundException(`Producto scrapeado ${id} no encontrado`);
+
+    const set: Record<string, unknown> = {};
+    if (dto.visibleEnWeb !== undefined) set['visibleEnWeb'] = dto.visibleEnWeb;
+    if (dto.recomendado !== undefined) set['recomendado'] = dto.recomendado;
+    if (dto.beneficios !== undefined) {
+      set['beneficios'] = dto.beneficios
+        .map((b) => b.trim())
+        .filter((b) => b.length > 0)
+        .slice(0, 5);
+    }
+
+    const product = await this.scrapedProductModel.findByIdAndUpdate(
+      id,
+      { $set: set },
       { new: true },
     );
     if (!product)

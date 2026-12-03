@@ -25,8 +25,46 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "SEGTECAM",
-  description: "SEGTECAM - Sistema de gestión",
+  // El sitio publico y el panel comparten layout raiz: el titulo por defecto
+  // describe la empresa (antes decía "Sistema de gestión", que no le sirve
+  // a quien llega desde Google).
+  title: {
+    default: "SEGTECAM | Videovigilancia, alarmas y control de acceso en Bolivia",
+    template: "%s | SEGTECAM",
+  },
+  description:
+    "Kits de videovigilancia, alarmas y control de acceso listos para instalar. Arma tu cotización en minutos y recibe una propuesta detallada con cableado, materiales e instalación.",
+  applicationName: "SEGTECAM",
+  keywords: [
+    "cámaras de seguridad",
+    "videovigilancia",
+    "alarmas",
+    "control de acceso",
+    "sistema CCTV",
+    "instalación de cámaras",
+    "kits de cámaras",
+    "Bolivia",
+    "Santa Cruz",
+  ],
+  authors: [{ name: "SEGTECAM" }],
+  openGraph: {
+    type: "website",
+    locale: "es_BO",
+    siteName: "SEGTECAM",
+    title: "SEGTECAM | Videovigilancia, alarmas y control de acceso",
+    description:
+      "Protege tu casa o negocio con videovigilancia y alarmas. Equipos confiables, instalación profesional y avisos directo a tu celular.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SEGTECAM | Videovigilancia, alarmas y control de acceso",
+    description:
+      "Kits listos para instalar y armá tu cotización en minutos.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export const viewport: Viewport = {

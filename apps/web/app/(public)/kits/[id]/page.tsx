@@ -1,7 +1,45 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getProductImageServer, SERVER_API_URL, type Kit, type KitItem } from "../../../lib/api";
+import type { Metadata } from "next";
+import { getProductImageServer, getProductImageUrl, SERVER_API_URL, type Kit, type KitItem } from "../../../lib/api";
 import PublicKitDetail from "../../components/PublicKitDetail";
+import { SITE_URL } from "../../../sitemap";
+
+/** Título y descripción propios de cada kit (lo que ve el buscador). */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+
+  try {
+    const res = await fetch(`${SERVER_API_URL}/public/kits/${id}`, {
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) return { title: "Kit no encontrado" };
+
+    const kit = (await res.json()) as Kit;
+    const descripcion =
+      kit.description ??
+      `Kit de seguridad con ${kit.items.length} equipos listos para instalar.`;
+
+    return {
+      title: kit.name,
+      description: descripcion.slice(0, 160),
+      alternates: { canonical: `${SITE_URL}/kits/${kit.id}` },
+      openGraph: {
+        title: `${kit.name} | SEGTECAM`,
+        description: descripcion.slice(0, 160),
+        url: `${SITE_URL}/kits/${kit.id}`,
+        type: "article",
+      },
+    };
+  } catch {
+    return { title: "Kit | SEGTECAM" };
+  }
+}
 
 async function fetchItemImages(items: KitItem[]): Promise<Record<string, string>> {
   const itemsWithProduct = items.filter((item) => item.productId != null && item.fuente);
@@ -11,7 +49,10 @@ async function fetchItemImages(items: KitItem[]): Promise<Record<string, string>
     itemsWithProduct.map(async (item) => {
       try {
         const { imageUrl } = await getProductImageServer(item.fuente!, item.productId!);
-        return { itemId: item.id, imageUrl: imageUrl ?? null };
+        // La API devuelve una ruta relativa ("/scraping/images/..."). Hay que
+        // prefijarla con /api porque el navegador pide las imágenes al
+        // servidor web, no al backend (solo /api está proxificado).
+        return { itemId: item.id, imageUrl: getProductImageUrl(imageUrl ?? null) };
       } catch {
         return { itemId: item.id, imageUrl: null };
       }

@@ -10,14 +10,15 @@ import { LogoLockup } from "./BrandLogo";
 type NavLink = { href: string; label: string; roles?: string[] };
 
 const links: NavLink[] = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/pos", label: "POS" },
-  { href: "/quotes", label: "Cotizaciones" },
-  { href: "/kits", label: "Kits" },
-  { href: "/seguimiento", label: "Seguimiento" },
-  { href: "/products", label: "Catálogo" },
-  { href: "/users", label: "Usuarios", roles: ["root"] },
-  { href: "/auditoria", label: "Auditoría", roles: ["root", "admin"] },
+  { href: "/admin/dashboard", label: "Dashboard" },
+  { href: "/admin/pos", label: "POS" },
+  { href: "/admin/quotes", label: "Cotizaciones" },
+  { href: "/admin/solicitudes", label: "Solicitudes" },
+  { href: "/admin/kits", label: "Kits" },
+  { href: "/admin/seguimiento", label: "Seguimiento" },
+  { href: "/admin/products", label: "Catálogo" },
+  { href: "/admin/users", label: "Usuarios", roles: ["root"] },
+  { href: "/admin/auditoria", label: "Auditoría", roles: ["root", "admin"] },
 ];
 
 export default function Navbar() {
@@ -34,7 +35,7 @@ export default function Navbar() {
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-3">
         <div className="flex items-center gap-8">
           <Link
-            href="/dashboard"
+            href="/admin/dashboard"
             className="text-lg font-bold text-neutral-900 dark:text-white"
             onClick={() => setOpen(false)}
           >
