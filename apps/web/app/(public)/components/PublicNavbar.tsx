@@ -73,12 +73,6 @@ export default function PublicNavbar() {
               Tu lista ({count})
             </button>
           )}
-          <Link
-            href="/login"
-            className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium transition hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-500"
-          >
-            Acceso administradores
-          </Link>
           <ThemeToggle mounted={mounted} preference={preference} cycle={cycle} labels={labels} />
         </div>
 
@@ -130,13 +124,6 @@ export default function PublicNavbar() {
                 Tu lista ({count})
               </button>
             )}
-            <Link
-              href="/login"
-              onClick={close}
-              className="mt-1 w-fit rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium transition hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-500"
-            >
-              Acceso administradores
-            </Link>
             <div className="mt-1 border-t border-neutral-200 pt-3 dark:border-neutral-800">
               <ThemeToggle mounted={mounted} preference={preference} cycle={cycle} labels={labels} />
             </div>
