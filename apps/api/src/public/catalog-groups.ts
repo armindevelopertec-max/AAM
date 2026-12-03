@@ -66,3 +66,51 @@ export function grupoDeCategoria(
 
   return 'accesorios';
 }
+
+/** Orden en que se muestran los grupos (lo primero, lo que más se vende). */
+export const ORDEN_GRUPOS: CatalogGroup[] = [
+  'camaras',
+  'alarmas',
+  'acceso',
+  'accesorios',
+];
+
+/**
+ * Nombre limpio para el visitante.
+ *
+ * El scraper guarda el nombre tal cual viene del proveedor: en MAYÚSCULAS y
+ * con códigos dentro ("[AUDIO BIDIRECCIONAL] DVR 4 CANALES TURBOHD+1...").
+ * Eso no sirve para una web pública, así que se quitan los corchetes y se
+ * pasa a mayúsculas/minúsculas legibles.
+ */
+export function nombrePublico(nombre: string | null | undefined): string {
+  if (!nombre) return '';
+
+  let limpio = nombre
+    // Quita bloques entre corchetes: [AUDIO BIDIRECCIONAL], [3K], etc.
+    .replace(/\[[^\]]*\]/g, ' ')
+    // Quita prefijos de modelo entre paréntesis al final: (DH-XVR1B04-I/T)
+    .replace(/\s*\([^)]*\)\s*$/, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!limpio) limpio = nombre.trim();
+
+  // Todo en mayúsculas pasa a "Sentence case" (Title Case suave).
+  const esMayusculas =
+    limpio === limpio.toUpperCase() && /[A-ZÁÉÍÓÚÑ]{4,}/.test(limpio);
+
+  if (esMayusculas) {
+    limpio = limpio
+      .toLowerCase()
+      .replace(/(^|[\s(\-/])([a-záéíóúñ])/g, (_, sep: string, letra: string) =>
+        `${sep}${letra.toUpperCase()}`,
+      )
+      // Siglas y unidades que deben quedar en mayúscula.
+      .replace(/\b(Mp|Hd|Tvi|Ahd|Cctv|Xvr|Nvr|Dvr|PoE|Wi-?Fi|Ip|Ir|Uhd|Hdmi|Usb|Led|Amp|Vdc|Mbps|Gb)\b/g, (m) =>
+        m.toUpperCase(),
+      );
+  }
+
+  return limpio;
+}

@@ -14,6 +14,10 @@
  */
 import 'dotenv/config';
 import mongoose from 'mongoose';
+import {
+  grupoDeCategoria,
+  nombrePublico,
+} from '../src/public/catalog-groups';
 
 const MONGO_URI =
   process.env.MONGO_URI ?? 'mongodb://pos:pos@localhost:27017/pos_crm?authSource=admin';
@@ -26,36 +30,16 @@ const LIMITE_POR_GRUPO: Record<string, number> = {
   accesorios: 12,
 };
 
-/** Palabras clave del nombre que delatan la categoría del equipo. */
-const PALABRAS_CATEGORIA: Array<[RegExp, string]> = [
-  [/c[aá]mara|bullet|dome|turret|ptz|domo/i, 'camaras'],
-  [/alarma|sirena|detector|pir|central/i, 'alarmas'],
-  [/control de acceso|turnstile|zkteco|huella|cerradura|llave|teclado de acceso/i, 'acceso'],
-];
-
 /** Palabras que nunca deben publicarse (no son equipos vendibles al público). */
 const EXCLUIDOS =
-  /(fuente|adaptador|cable utp|conector|canaleta|cinta|bolsa|antena|\bmouse|teclado\b|hdmi|extensor|balum|video balum|bracket|soporte|caja ciega|sobreponer|caja de conexiones|protectora|cortapico|cortacircuit|gabinete|caja de alarma|\bplaca|etiqueta|kit de)/i;
-
-function grupoDe(nombre: string, categoriaScrape: string): string {
-  const cat = (categoriaScrape ?? '').toLowerCase();
-  // Ojo: "accesorios_camaras" también empieza por "accesorios", así que la
-  // categoría se compara completa y no por prefijo suelto.
-  if (/^camaras?(_|$)/.test(cat)) return 'camaras';
-  if (/^alarmas?(_|$)/.test(cat)) return 'alarmas';
-  if (/^domotica(_|$)/.test(cat)) return 'alarmas';
-  if (/^acceso(_|$)/.test(cat)) return 'acceso';
-
-  for (const [re, grupo] of PALABRAS_CATEGORIA) {
-    if (re.test(nombre)) return grupo;
-  }
-  return 'accesorios';
-}
+  /(fuente|adaptador|cable utp|conector|canaleta|cinta|bolsa|antena|\bmouse|teclado\b|hdmi|extensor|balun|video balum|bracket|soporte|caja ciega|sobreponer|caja de conexiones|protectora|cortapico|cortacircuit|gabinete|caja de alarma|\bplaca|etiqueta|kit de)/i;
 
 /** Beneficios en lenguaje sencillo a partir de la descripción del catálogo. */
 function beneficiosDe(nombre: string, descripcion?: string | null): string[] {
-  const fuente = (descripcion ?? '').split('|').map((l) => l.trim());
-  const lineas = fuente.filter((l) => l.length > 10 && l.length <= 80);
+  const lineas = (descripcion ?? '')
+    .split('|')
+    .map((l) => l.trim())
+    .filter((l) => l.length > 10 && l.length <= 80);
 
   const beneficios = lineas.slice(0, 3).map((l) => limpiar(l));
   if (beneficios.length > 0) return beneficios;
@@ -122,7 +106,7 @@ async function main() {
     // Sin nombre real (solo el código) no hay nada que mostrar al visitante.
     if (!nombre || nombre === sku || EXCLUIDOS.test(nombre)) continue;
 
-    const grupo = grupoDe(nombre, doc.categoriaScrape ?? '');
+    const grupo = grupoDeCategoria(doc.categoriaScrape ?? '', nombre);
     const lista = porGrupo.get(grupo) ?? [];
 
     // Con imagen y en stock primero: son los equipos que mejor vendo.
@@ -151,9 +135,9 @@ async function main() {
       const recomendado = puntaje >= 3;
 
       console.log(
-        `  - ${nombre.slice(0, 62).padEnd(62)} ${doc.datosCrudos?.sku ?? ''} ${
-          recomendado ? "[recomendado]" : ""
-        }`,
+        `  - ${nombrePublico(nombre).slice(0, 60).padEnd(60)} ${
+          doc.datosCrudos?.sku ?? ''
+        } ${recomendado ? '[recomendado]' : ''}`,
       );
       if (beneficios.length) console.log(`      · ${beneficios.join(' · ')}`);
 

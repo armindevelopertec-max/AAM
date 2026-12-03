@@ -8,6 +8,13 @@ import {
   ScrapedProduct,
   ScrapedProductDocument,
 } from '../mongo/schemas/scraped-product.schema';
+import {
+  CATALOG_GROUPS,
+  ORDEN_GRUPOS,
+  grupoDeCategoria,
+  nombrePublico,
+  type CatalogGroup,
+} from './catalog-groups';
 
 export interface PublicStoreInfo {
   name: string;
@@ -30,21 +37,7 @@ export interface ContactFormInput {
 }
 
 /** Grupos del catálogo técnico público (los ve el visitante, sin precios). */
-export type CatalogGroup = 'camaras' | 'alarmas' | 'acceso' | 'accesorios';
-
-export const CATALOG_GROUPS: Array<{ key: CatalogGroup; label: string }> = [
-  { key: 'camaras', label: 'Cámaras' },
-  { key: 'alarmas', label: 'Alarmas y Sensores' },
-  { key: 'acceso', label: 'Control de Acceso' },
-  { key: 'accesorios', label: 'Accesorios' },
-];
-
-const GRUPO_POR_CATEGORIA: Array<[RegExp, CatalogGroup]> = [
-  [/^camaras?/i, 'camaras'],
-  [/^alarma/i, 'alarmas'],
-  [/^domotica/i, 'alarmas'],
-  [/^acceso/i, 'acceso'],
-];
+export { CATALOG_GROUPS, type CatalogGroup } from './catalog-groups';
 
 export interface PublicCatalogItem {
   id: string;
@@ -104,14 +97,6 @@ export function whatsappDe(telefono?: string | null): string | undefined {
   // Si ya trae prefijo internacional (591, 593, 55...) se respeta.
   if (digitos.length >= 11) return digitos;
   return `591${digitos}`;
-}
-
-export function grupoDeCategoria(categoria: string | null | undefined): CatalogGroup {
-  const cat = (categoria ?? '').trim();
-  for (const [re, grupo] of GRUPO_POR_CATEGORIA) {
-    if (re.test(cat)) return grupo;
-  }
-  return 'accesorios';
 }
 
 /**
@@ -208,10 +193,11 @@ export class PublicService {
 
     const items: PublicCatalogItem[] = docs.map((doc) => {
       const imagen = doc.imagenesDescargadas?.[0];
+      const nombreCrudo = doc.datosCrudos?.nombre ?? '';
       return {
         id: String(doc._id),
         sku: doc.datosCrudos?.sku ?? '',
-        nombre: doc.datosCrudos?.nombre ?? '',
+        nombre: nombrePublico(nombreCrudo) || nombreCrudo,
         descripcion:
           doc.datosCrudos?.descripcionCorta ??
           doc.datosCrudos?.descripcionLarga ??
@@ -220,7 +206,7 @@ export class PublicService {
         imagenUrl: imagen?.key
           ? `/scraping/images/${encodeURIComponent(imagen.key)}`
           : null,
-        grupo: grupoDeCategoria(doc.categoriaScrape),
+        grupo: grupoDeCategoria(doc.categoriaScrape, nombreCrudo),
         recomendado: !!doc.recomendado,
         beneficios: beneficiosDe(doc.beneficios, doc.datosCrudos),
         fuente: doc.fuente,
@@ -231,6 +217,16 @@ export class PublicService {
     const filtradas = grupo
       ? items.filter((item) => item.grupo === grupo)
       : items;
+
+    // Orden para el visitante: primero las cámaras (lo que más se vende),
+    // después alarmas, control de acceso y por último los accesorios.
+    filtradas.sort((a, b) => {
+      const ga = ORDEN_GRUPOS.indexOf(a.grupo);
+      const gb = ORDEN_GRUPOS.indexOf(b.grupo);
+      if (ga !== gb) return ga - gb;
+      if (a.recomendado !== b.recomendado) return a.recomendado ? -1 : 1;
+      return a.nombre.localeCompare(b.nombre, 'es');
+    });
 
     return { grupos: CATALOG_GROUPS, items: filtradas };
   }
