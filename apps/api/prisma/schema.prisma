@@ -53,7 +53,6 @@ model Store {
   currency         String     @default("BOB")
   taxRate          Float      @default(0)
   lowStockThreshold Int       @default(5)
-  products         Product[]
   clients          Client[]
   sales            Sale[]
   quotes           Quote[]
@@ -90,24 +89,6 @@ model Sequence {
   @@id([storeId, name])
 }
 
-model Product {
-  id           String   @id @default(uuid())
-  storeId      String
-  store        Store    @relation(fields: [storeId], references: [id])
-  name         String
-  sku          String
-  category     String   @default("General")
-  costPrice    Float
-  regularPrice Float    @default(0)
-  precioProveedor Float @default(0)
-  price        Float
-  stock        Int      @default(0)
-  imageKey     String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  @@index([storeId, sku])
-}
 
 model Client {
   id        String   @id @default(uuid())

@@ -4,10 +4,6 @@ import {
   ScrapedProduct,
   ScrapedProductSchema,
 } from './schemas/scraped-product.schema';
-import {
-  CatalogoProduct,
-  CatalogoProductSchema,
-} from './schemas/catalogo-product.schema';
 import { ScrapingRun, ScrapingRunSchema } from './schemas/scraping-run.schema';
 
 @Global()
@@ -22,7 +18,6 @@ import { ScrapingRun, ScrapingRunSchema } from './schemas/scraping-run.schema';
     }),
     MongooseModule.forFeature([
       { name: ScrapedProduct.name, schema: ScrapedProductSchema },
-      { name: CatalogoProduct.name, schema: CatalogoProductSchema },
       { name: ScrapingRun.name, schema: ScrapingRunSchema },
     ]),
   ],

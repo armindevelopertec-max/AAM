@@ -109,7 +109,7 @@ cd apps/web-publica && npm run build
 cd ../web-admin && npm run build
 ./iniciar.sh                     # contenedores + backend + frontend + túnel
 curl -I https://www.segtecam.space              # -> 200
-curl -I https://www.segtecam.space/api/catalogo # -> 200
+curl -I https://www.segtecam.space/api/public/store # -> 200
 curl -I https://aam.segtecam.space/login         # -> 200
 ```
 

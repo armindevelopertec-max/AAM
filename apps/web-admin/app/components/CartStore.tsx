@@ -14,7 +14,6 @@ import type { CartLine } from "./CartDrawer";
 import {
   getVentaProductos,
   type Kit,
-  type Product,
   type VentaProducto,
 } from "../lib/api";
 import { addProductLine, mergeCartLines } from "../lib/cartLines";
@@ -170,7 +169,7 @@ type CartContextValue = {
   openDock: (tipo: "pos" | "quote" | "kit") => void;
   closeDock: () => void;
   /** Agrega un producto del catálogo al carrito indicado (abre el dock si estaba vacío). */
-  addProductToCart: (kind: CartKind, product: Product) => void;
+  addProductToCart: (kind: CartKind, product: VentaProducto) => void;
   /** Fusiona líneas ya armadas (recargar cotización/venta) y abre el dock. */
   loadLinesToCart: (kind: "pos" | "quote", lines: CartLine[]) => void;
 };
@@ -329,7 +328,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
   const closeDock = useCallback(() => setDockOpen(null), []);
 
-  function addProductToCart(kind: CartKind, product: Product) {
+  function addProductToCart(kind: CartKind, product: VentaProducto) {
     const lines =
       kind === "pos" ? pos.lines : kind === "quote" ? quote.lines : kit.lines;
     if (lines.length === 0) setDockOpen(kind);

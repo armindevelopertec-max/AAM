@@ -17,7 +17,6 @@ const links: NavLink[] = [
   { href: "/admin/kits", label: "Kits" },
   { href: "/admin/seguimiento", label: "Seguimiento" },
   { href: "/admin/products", label: "Scraping" },
-  { href: "/admin/catalogo", label: "Catálogo maestro" },
   { href: "/admin/users", label: "Usuarios", roles: ["root"] },
   { href: "/admin/auditoria", label: "Auditoría", roles: ["root", "admin"] },
 ];

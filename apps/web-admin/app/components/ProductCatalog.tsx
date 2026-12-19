@@ -6,10 +6,9 @@ import Pagination from "./ui/Pagination";
 import SearchField from "./ui/SearchField";
 import {
   getVentaProductos,
-  ventaProductoToProduct,
   getProductImageUrl,
   formatMoney,
-  type Product,
+  type VentaProducto,
 } from "../lib/api";
 
 const PAGE_SIZE = 20;
@@ -19,7 +18,7 @@ export default function ProductCatalog({
   inCartQty,
   showOriginalPrice = false,
 }: {
-  onAdd: (product: Product) => void;
+  onAdd: (product: VentaProducto) => void;
   inCartQty?: (productId: number) => number;
   showOriginalPrice?: boolean;
 }) {
@@ -28,7 +27,7 @@ export default function ProductCatalog({
   const {
     items: products, page, totalPages, total, loading, error,
     search: query, setSearch: setQuery, goToPage: goTo,
-  } = usePagedList<Product>(
+  } = usePagedList<VentaProducto>(
     (page, search) =>
       getVentaProductos({
         buscar: search || undefined,
@@ -39,7 +38,7 @@ export default function ProductCatalog({
       }).then((venta) => {
         setCategories((prev) => (prev.length ? prev : venta.categorias ?? []));
         return {
-          items: venta.products.map(ventaProductoToProduct),
+          items: venta.products,
           total: venta.total,
           totalPages: venta.totalPages,
         };
@@ -123,7 +122,7 @@ export default function ProductCatalog({
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 xl:grid-cols-5">
           {products.map((product) => {
             const inCartQtyVal = inCartQty?.(product.id) ?? 0;
-            const available = product.stock - inCartQtyVal;
+            const available = (product.stock ?? 0) - inCartQtyVal;
             return (
               <div
                 key={product.id}
@@ -143,10 +142,10 @@ export default function ProductCatalog({
                     : "border-neutral-200 hover:border-blue-400 dark:border-neutral-800 dark:hover:border-blue-600"
                 } rounded-xl bg-white dark:bg-neutral-900`}
               >
-                {product.imageUrl ? (
+                {product.imagenUrl ? (
                   <img
-                    src={getProductImageUrl(product.imageUrl)!}
-                    alt={product.name}
+                    src={getProductImageUrl(product.imagenUrl)!}
+                    alt={product.nombre}
                     className="aspect-square w-full object-cover"
                     loading="lazy"
                   />
@@ -155,10 +154,10 @@ export default function ProductCatalog({
                 )}
                 <div className="flex flex-1 flex-col gap-1 p-2 sm:p-3">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">
-                    {product.category || "General"}
+                    {product.categoria || "General"}
                   </span>
                   <p className="line-clamp-2 text-[13px] font-medium leading-tight">
-                    {product.name}
+                    {product.nombre}
                   </p>
                   <p className="font-mono text-[11px] text-neutral-400">{product.sku}</p>
                   {inCartQtyVal > 0 && (
@@ -179,14 +178,14 @@ export default function ProductCatalog({
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-1 pt-1">
                     <div>
                       {showOriginalPrice &&
-                        product.regularPrice > 0 &&
-                        product.regularPrice > product.price && (
+                        (product.precioRegular ?? 0) > 0 &&
+                        (product.precioRegular ?? 0) > (product.precioVenta ?? 0) && (
                           <span className="block text-[11px] text-neutral-400 line-through dark:text-neutral-500">
-                            {formatMoney(product.regularPrice, product.moneda)}
+                            {formatMoney(product.precioRegular ?? 0, product.moneda)}
                           </span>
                         )}
                       <span className="text-sm font-bold text-gold-700 sm:text-base dark:text-gold-400">
-                        {formatMoney(product.price, product.moneda)}
+                        {formatMoney(product.precioVenta ?? 0, product.moneda)}
                         {product.unidad === "metro" && (
                           <small className="ml-1 align-middle text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
                             /m

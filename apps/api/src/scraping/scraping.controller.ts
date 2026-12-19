@@ -22,7 +22,6 @@ import { ScrapingService } from './scraping.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SaveScrapedProductsDto } from './dto/save-scraped-products.dto';
-import { ImportToPostgresDto } from './dto/import-to-postgres.dto';
 import { PatchPrecioDto } from './dto/patch-precio.dto';
 import { PatchProductoDto } from './dto/patch-product.dto';
 import { PatchPublicoDto } from './dto/patch-publico.dto';
@@ -67,7 +66,6 @@ export class ScrapingController {
   findAll(
     @Query('fuente') fuente?: string,
     @Query('categoria') categoria?: string,
-    @Query('importado') importado?: string,
     @Query('descartado') descartado?: string,
     @Query('conStock') conStock?: string,
     @Query('buscar') buscar?: string,
@@ -77,7 +75,6 @@ export class ScrapingController {
     return this.scrapingService.findAll({
       fuente,
       categoria,
-      importado,
       descartado,
       conStock,
       buscar,
@@ -89,15 +86,6 @@ export class ScrapingController {
   @Get('products/:id')
   findOne(@Param('id') id: string) {
     return this.scrapingService.findOne(id);
-  }
-
-  @Post('products/:id/import')
-  importToPostgres(
-    @Param('id') id: string,
-    @Body() dto: ImportToPostgresDto,
-    @CurrentUser() user: User,
-  ) {
-    return this.scrapingService.importToPostgres(id, dto, user.storeId);
   }
 
   @Patch('products/:id/discard')

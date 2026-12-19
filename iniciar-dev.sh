@@ -120,7 +120,7 @@ else
 
     info "Esperando backend en :3002 ..."
     for i in $(seq 1 60); do
-        if curl -sf -o /dev/null http://localhost:3002/catalogo 2>/dev/null; then
+        if curl -sf -o /dev/null http://localhost:3002/public/store 2>/dev/null; then
             ok "Backend listo en http://localhost:3002"
             break
         fi

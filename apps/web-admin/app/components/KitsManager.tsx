@@ -17,7 +17,7 @@ import {
   getSale,
   updateKit,
   type Kit,
-  type Product,
+  type VentaProducto,
   type Quote,
   type Sale,
 } from "../lib/api";
@@ -193,7 +193,7 @@ export default function KitsManager() {
     [loadKit, resolveImages, setKitLines, openDock],
   );
 
-  const addLine = (product: Product) => addProductToCart("kit", product);
+  const addLine = (product: VentaProducto) => addProductToCart("kit", product);
 
   const inCart = useCallback(
     (productId: number) =>

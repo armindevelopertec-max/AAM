@@ -107,7 +107,7 @@ export default function DashboardPage() {
             {data.lowStockProducts.map((product) => (
               <li key={product.id} className="flex items-center justify-between gap-3 py-2">
                 <div className="min-w-0">
-                  <span className="text-sm font-medium">{product.name}</span>
+                  <span className="text-sm font-medium">{product.nombre}</span>
                   <span className="ml-2 font-mono text-xs text-neutral-500 dark:text-neutral-400">
                     {product.sku}
                   </span>

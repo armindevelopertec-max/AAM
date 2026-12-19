@@ -92,7 +92,7 @@ info "Iniciando aam-backend en pm2..."
 cd "$API_DIR" && PORT=3002 pm2 start dist/src/main.js --name aam-backend
 
 for i in $(seq 1 120); do
-    if curl -sf -o /dev/null http://localhost:3002/catalogo 2>/dev/null; then
+    if curl -sf -o /dev/null http://localhost:3002/public/store 2>/dev/null; then
         ok "Backend listo"
         break
     fi

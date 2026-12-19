@@ -2,35 +2,6 @@ import { getToken } from "./auth";
 
 export const API_URL = "/api";
 
-export type Product = {
-  id: number;
-  storeId: string;
-  name: string;
-  sku: string;
-  category: string;
-  costPrice: number;
-  regularPrice: number;
-  precioProveedor?: number;
-  price: number;
-  stock: number;
-  imageUrl: string | null;
-  fuente?: string;
-  moneda?: string;
-  enStock?: boolean;
-  unidad?: string;
-  metros?: number;
-  precioMetro?: number;
-};
-
-export type CatalogoPrecioVentaTipo = "fijo" | "porcentaje";
-
-export type CatalogoImagen = {
-  key: string;
-  url: string;
-  originalName: string;
-  accessUrl?: string;
-};
-
 export type Client = {
   id: string;
   storeId: string;
@@ -182,7 +153,7 @@ export type DashboardSummary = {
     revenue: number;
   };
   quotes: { total: number; pending: number };
-  lowStockProducts: Product[];
+  lowStockProducts: StockProduct[];
   recentSales: Sale[];
   recentQuotes: Quote[];
 };
@@ -215,8 +186,6 @@ export type ScrapedProduct = {
     descripcionLarga: string;
   };
   imagenesDescargadas: { key: string; originalUrl: string }[];
-  importadoAPostgres: boolean;
-  postgresProductId: number | null;
   historialPrecios: {
     fecha: string;
     precioRegular: number;
@@ -234,7 +203,6 @@ export type ScrapedProduct = {
 
 export type ScrapingStats = {
   total: number;
-  importados: number;
   descartados: number;
   pendientes: number;
   porFuente: { _id: string; count: number }[];
@@ -317,85 +285,6 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   } catch {
     throw new Error("Respuesta inválida del servidor");
   }
-}
-
-export async function getProducts(
-  q?: string,
-  category?: string,
-): Promise<Product[]> {
-  const params = new URLSearchParams();
-  if (q) params.set("q", q);
-  if (category) params.set("category", category);
-  const qs = params.toString();
-  return request(`/products${qs ? `?${qs}` : ""}`);
-}
-
-export async function createProduct(input: {
-  name: string;
-  price: number;
-  regularPrice?: number;
-  precioProveedor?: number;
-  sku?: string;
-  category?: string;
-  costPrice?: number;
-  stock?: number;
-}): Promise<Product> {
-  return request("/products", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
-}
-
-export async function updateProduct(
-  id: number,
-  input: Partial<{
-    name: string;
-    price: number;
-    regularPrice: number;
-    precioProveedor: number;
-    sku: string;
-    category: string;
-    costPrice: number;
-    stock: number;
-  }>,
-): Promise<Product> {
-  return request(`/products/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify(input),
-  });
-}
-
-export async function adjustStock(
-  id: number,
-  adjustment: number,
-): Promise<Product> {
-  return request(`/products/${id}/stock`, {
-    method: "PATCH",
-    body: JSON.stringify({ adjustment }),
-  });
-}
-
-export async function deleteProduct(id: number): Promise<void> {
-  await request(`/products/${id}`, { method: "DELETE" });
-}
-
-export async function uploadProductImage(
-  id: number,
-  file: File,
-): Promise<Product> {
-  const token = getToken();
-  const form = new FormData();
-  form.append("file", file);
-  const res = await fetch(`${API_URL}/products/${id}/image`, {
-    method: "POST",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    body: form,
-  });
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(errorMessage(body, res.statusText || "Error en la solicitud"));
-  }
-  return res.json();
 }
 
 export async function getClients(): Promise<Client[]> {
@@ -497,6 +386,9 @@ export async function getSalesPage(input?: {
   return request(`/sales?${params.toString()}`);
 }
 
+/** Producto vendible (catálogo de venta): única forma de producto del POS/dashboard. */
+export type StockProduct = Omit<VentaProducto, "stock"> & { stock: number };
+
 export type VentaProducto = {
   id: number;
   fuente: string;
@@ -544,27 +436,6 @@ export async function getVentaProductos(params: {
   return request(`/venta/productos${qs ? `?${qs}` : ""}`);
 }
 
-export function ventaProductoToProduct(vp: VentaProducto): Product {
-  return {
-    id: vp.id,
-    storeId: "",
-    name: vp.nombre,
-    sku: vp.sku,
-    category: vp.categoria,
-    costPrice: vp.precioRegular ?? 0,
-    regularPrice: vp.precioRegular ?? 0,
-    precioProveedor: vp.precioProveedor ?? 0,
-    price: vp.precioVenta ?? 0,
-    stock: vp.stock ?? 0,
-    imageUrl: vp.imagenUrl,
-    fuente: vp.fuente,
-    moneda: vp.moneda,
-    enStock: vp.enStock,
-    unidad: vp.unidad ?? undefined,
-    metros: vp.metros ?? undefined,
-    precioMetro: vp.precioMetro ?? undefined,
-  };
-}
 
 export async function createSale(input: {
   clientId?: string;
@@ -862,143 +733,11 @@ export async function getDashboard(): Promise<DashboardSummary> {
   return request("/dashboard");
 }
 
-// --- Catalogo ---
-
-export interface CatalogoProducto {
-  id?: number;
-  catalogoId?: number;
-  nombre: string | null;
-  descripcion: string | null;
-  marca: string | null;
-  modelo: string | null;
-  categoria: string | null;
-  canales: number | null;
-  precio: number | null;
-  precioVentaTipo?: CatalogoPrecioVentaTipo | null;
-  precioVentaValor?: number | null;
-  precioVenta?: number | null;
-  moneda: string | null;
-  imagenes?: CatalogoImagen[];
-  imagenUrl?: string | null;
-}
-
-export interface CatalogoData {
-  catalogo: {
-    nombre: string;
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  };
-  productos: CatalogoProducto[];
-}
-
-export async function getCatalogo(
-  buscar?: string,
-  marca?: string,
-  categoria?: string,
-  page?: number,
-  limit?: number,
-): Promise<CatalogoData> {
-  const params = new URLSearchParams();
-  if (buscar) params.set("buscar", buscar);
-  if (marca) params.set("marca", marca);
-  if (categoria) params.set("categoria", categoria);
-  if (page) params.set("page", String(page));
-  if (limit) params.set("limit", String(limit));
-  const qs = params.toString();
-  return request(`/catalogo${qs ? `?${qs}` : ""}`);
-}
-
-export async function importCatalogoFromJson(): Promise<{
-  imported: number;
-  skipped: number;
-  total: number;
-}> {
-  return request("/catalogo/import", { method: "POST" });
-}
-
-export async function createProducto(input: Partial<{
-  nombre: string;
-  descripcion: string | null;
-  marca: string | null;
-  modelo: string | null;
-  categoria: string | null;
-  canales: number | null;
-  precio: number | null;
-  precioVentaTipo: CatalogoPrecioVentaTipo | null;
-  precioVentaValor: number | null;
-  moneda: string | null;
-}>): Promise<CatalogoProducto> {
-  return request("/catalogo/productos", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
-}
-
-export async function updateProducto(
-  id: number,
-  input: Partial<{
-    nombre: string | null;
-    descripcion: string | null;
-    marca: string | null;
-    modelo: string | null;
-    categoria: string | null;
-    canales: number | null;
-    precio: number | null;
-    precioVentaTipo: CatalogoPrecioVentaTipo | null;
-    precioVentaValor: number | null;
-    moneda: string | null;
-  }>,
-): Promise<CatalogoProducto> {
-  return request(`/catalogo/productos/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify(input),
-  });
-}
-
-export async function uploadCatalogoImagenes(
-  id: number,
-  files: File[],
-): Promise<CatalogoProducto> {
-  const token = getToken();
-  const form = new FormData();
-  for (const file of files) {
-    form.append("files", file);
-  }
-  const res = await fetch(`${API_URL}/catalogo/productos/${id}/imagenes`, {
-    method: "POST",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    body: form,
-  });
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(errorMessage(body, res.statusText || "Error en la solicitud"));
-  }
-  return res.json();
-}
-
-export async function deleteCatalogoImagen(
-  id: number,
-  key: string,
-): Promise<CatalogoProducto> {
-  const params = new URLSearchParams();
-  params.set("key", key);
-  return request(`/catalogo/productos/${id}/imagenes?${params.toString()}`, {
-    method: "DELETE",
-  });
-}
-
-export async function deleteProducto(id: number): Promise<void> {
-  await request(`/catalogo/productos/${id}`, { method: "DELETE" });
-}
-
 // --- Scraping ---
 
 export async function getScrapedProducts(params: {
   fuente?: string;
   categoria?: string;
-  importado?: string;
   descartado?: string;
   conStock?: boolean;
   buscar?: string;
@@ -1014,7 +753,6 @@ export async function getScrapedProducts(params: {
   const searchParams = new URLSearchParams();
   if (params.fuente) searchParams.set("fuente", params.fuente);
   if (params.categoria) searchParams.set("categoria", params.categoria);
-  if (params.importado) searchParams.set("importado", params.importado);
   if (params.descartado) searchParams.set("descartado", params.descartado);
   if (params.conStock) searchParams.set("conStock", "true");
   if (params.buscar) searchParams.set("buscar", params.buscar);
@@ -1051,24 +789,6 @@ export async function createScrapedProduct(input: {
   });
 }
 
-export async function importScrapedToPostgres(
-  id: string,
-  overrides?: {
-    name?: string;
-    sku?: string;
-    category?: string;
-    costPrice?: number;
-    regularPrice?: number;
-    precioProveedor?: number;
-    price?: number;
-    stock?: number;
-  },
-): Promise<{ postgresProduct: Product; scrapedProduct: ScrapedProduct }> {
-  return request(`/scraping/products/${id}/import`, {
-    method: "POST",
-    body: JSON.stringify(overrides ?? {}),
-  });
-}
 
 export async function discardScrapedProduct(
   id: string,

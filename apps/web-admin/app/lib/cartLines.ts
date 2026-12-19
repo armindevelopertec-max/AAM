@@ -1,34 +1,35 @@
 import type { CartLine } from "../components/CartDrawer";
-import type { Product } from "./api";
+import type { VentaProducto } from "./api";
 
 // Lógica pura de líneas de carrito, única para POS, cotización y kit.
 // (Antes existía una copia de esto en PosManager, QuotesManager y KitsManager,
 // y otra variante de merge en SeguimientoManager.)
 
-export function productToCartLine(product: Product): CartLine {
+export function productToCartLine(product: VentaProducto): CartLine {
+  const price = product.precioVenta ?? 0;
   return {
     productId: product.id,
     fuente: product.fuente ?? "",
     moneda: product.moneda ?? "BOB",
-    name: product.name,
+    name: product.nombre,
     sku: product.sku,
     quantity: 1,
-    unitPrice: product.price,
-    originalPrice: product.regularPrice || product.price,
-    costPrice: product.costPrice,
+    unitPrice: price,
+    originalPrice: product.precioRegular || price,
+    costPrice: product.precioRegular ?? 0,
     precioProveedor: product.precioProveedor ?? 0,
-    imageUrl: product.imageUrl,
+    imageUrl: product.imagenUrl,
     unidad: product.unidad ?? null,
   };
 }
 
 /** Agrega un producto: si ya está, suma 1 con tope en el stock del catálogo. */
-export function addProductLine(lines: CartLine[], product: Product): CartLine[] {
+export function addProductLine(lines: CartLine[], product: VentaProducto): CartLine[] {
   const existing = lines.find((l) => l.productId === product.id);
   if (existing) {
     return lines.map((l) =>
       l.productId === product.id
-        ? { ...l, quantity: Math.min(l.quantity + 1, product.stock) }
+        ? { ...l, quantity: Math.min(l.quantity + 1, product.stock ?? 0) }
         : l,
     );
   }

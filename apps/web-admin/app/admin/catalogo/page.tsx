@@ -1,8 +1,8 @@
-import CatalogoMaestroManager from "../../components/CatalogoMaestroManager";
+import { redirect } from "next/navigation";
 
-// Catálogo maestro (Mongo): precios, nombres e imágenes de los productos
-// que salen en POS/cotizaciones. El scraping de tiendas vive en
-// /admin/products (CatalogManager).
+// El catálogo maestro (colección separada) se eliminó en la Fase C:
+// la única fuente de productos es el catálogo de venta (scraping),
+// que ya alimenta POS, cotizaciones, kits y la web pública.
 export default function CatalogoPage() {
-  return <CatalogoMaestroManager />;
+  redirect("/admin/products");
 }

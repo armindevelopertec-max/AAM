@@ -161,7 +161,7 @@ Verificar que quedó publicada:
 
 ```bash
 curl -I https://www.segtecam.space               # -> 200
-curl -I https://www.segtecam.space/api/catalogo  # -> 200
+curl -I https://www.segtecam.space/api/public/store  # -> 200
 curl -I https://aam.segtecam.space/login         # -> 200
 ```
 
@@ -267,7 +267,7 @@ El seed (`apps/api/prisma/seed.ts`) crea una tienda de prueba con el usuario
 
 ```
 apps/
-  api/           # NestJS :3002 (auth, products, sales, quotes, catalogo, scraping, files, pdf, dashboard)
+  api/           # NestJS :3002 (auth, sales, quotes, scraping, venta, kits, pdf, dashboard)
   web-publica/   # Next.js sitio público (www): inicio, catálogo, kits, contacto — dev :3000 / prod :3003
   web-admin/     # Next.js panel interno (aam): login, POS, ventas, cotizaciones, scraping — dev :3001 / prod :3004
 docker-compose.yml      # PostgreSQL + MongoDB + MinIO
