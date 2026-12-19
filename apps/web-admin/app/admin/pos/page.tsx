@@ -1,16 +1,12 @@
-import CartWorkspace from "../../components/CartWorkspace";
-import PageHeader from "../../components/ui/PageHeader";
+import { Suspense } from "react";
+import UnifiedCatalog from "../../components/UnifiedCatalog";
 
+// Página única de productos (POS / Cotización / Kit según ?tipo=).
+// Suspense obligatorio: UnifiedCatalog usa useSearchParams.
 export default function PosPage() {
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader
-        title="POS"
-        description="Venta directa: armá la venta y cobrala en el momento."
-        badge="Cobro inmediato"
-        accent="bg-gold-500"
-      />
-      <CartWorkspace kind="pos" />
-    </div>
+    <Suspense fallback={<p className="text-sm text-neutral-400">Cargando…</p>}>
+      <UnifiedCatalog />
+    </Suspense>
   );
 }

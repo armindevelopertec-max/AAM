@@ -571,7 +571,7 @@ export default function SeguimientoManager({
                         Cargar a cotización
                       </button>
                       <button
-                        onClick={() => router.push(`/admin/kits?desde=quote:${quote.id}`)}
+                        onClick={() => router.push(`/admin/pos?tipo=kit&desde=quote:${quote.id}`)}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
                       >
                         <KitIcon className="h-4 w-4" />
@@ -712,7 +712,7 @@ export default function SeguimientoManager({
                         Cargar al carrito POS
                       </button>
                       <button
-                        onClick={() => router.push(`/admin/kits?desde=sale:${sale.id}`)}
+                        onClick={() => router.push(`/admin/pos?tipo=kit&desde=sale:${sale.id}`)}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
                       >
                         <KitIcon className="h-4 w-4" />

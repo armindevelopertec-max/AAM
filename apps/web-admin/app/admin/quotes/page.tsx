@@ -1,18 +1,7 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import CartWorkspace from "../../components/CartWorkspace";
-import PageHeader from "../../components/ui/PageHeader";
-
+// Las cotizaciones viven ahora en la página única de productos:
+// /admin/pos?tipo=quote (selector superior POS / Cotización / Kit).
 export default function QuotesPage() {
-  return (
-    <div className="flex flex-col gap-5">
-      <PageHeader
-        title="Cotizaciones"
-        description="Arma cotizaciones y conviértelas en ventas"
-        badge="Vigencia y anticipo"
-        accent="bg-amber-500"
-      />
-      <CartWorkspace kind="quote" />
-    </div>
-  );
+  redirect("/admin/pos?tipo=quote");
 }
