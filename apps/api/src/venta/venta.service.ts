@@ -1,7 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { nombrePresentable } from '../common/product-name';
+import {
+  isCodeOnlyName,
+  nombrePresentable,
+} from '../common/product-name';
 import {
   ScrapedProduct,
   ScrapedProductDocument,
@@ -24,6 +27,73 @@ export interface VentaProducto {
   unidad: string | null;
   metros: number | null;
   precioMetro: number | null;
+}
+
+type SellableDoc = {
+  fuente?: string;
+  categoriaScrape?: string;
+  datosCrudos?: {
+    sku?: string | null;
+    nombre?: string | null;
+    stockCantidad?: number | null;
+    enStock?: boolean | null;
+    precioOferta?: number | null;
+    precioRegular?: number | null;
+  } | null;
+};
+
+function skuGroupKey(sku?: string | null): string | null {
+  const key = (sku ?? '').trim().toUpperCase();
+  // SKUs cortos o solo numéricos ("0165") son códigos internos de una tienda:
+  // agruparlos juntaría equipos distintos. Solo se deduplica por SKU "real".
+  return key.length >= 4 && /[A-Z]/.test(key) ? key : null;
+}
+
+function sellableScore(doc: SellableDoc): [number, number, number] {
+  const d = doc.datosCrudos ?? {};
+  const conStock =
+    (typeof d.stockCantidad === 'number' && d.stockCantidad > 0) || d.enStock
+      ? 1
+      : 0;
+  const nombreLegible = isCodeOnlyName(d.nombre, d.sku) ? 0 : 1;
+  const precio =
+    typeof d.precioOferta === 'number' && d.precioOferta > 0
+      ? d.precioOferta
+      : typeof d.precioRegular === 'number'
+        ? d.precioRegular
+        : Number.POSITIVE_INFINITY;
+  return [conStock, nombreLegible, -precio];
+}
+
+function scoreWins(a: SellableDoc, b: SellableDoc): boolean {
+  const sa = sellableScore(a);
+  const sb = sellableScore(b);
+  for (let i = 0; i < sa.length; i++) {
+    if (sa[i] !== sb[i]) return sa[i] > sb[i];
+  }
+  return false;
+}
+
+/**
+ * El mismo equipo puede estar scrapeado en dos tiendas (dahubolivia y
+ * dicabolivia) con distinto id, nombre y precio: en el catálogo de venta
+ * debe aparecer UNA sola vez por SKU. Gana la ficha con stock, nombre
+ * legible y menor precio. Los datos en Scraping no se tocan.
+ */
+export function dedupeSellableDocs<T extends SellableDoc>(docs: T[]): T[] {
+  const winnerByKey = new Map<string, number>();
+  docs.forEach((doc, idx) => {
+    const key = skuGroupKey(doc.datosCrudos?.sku);
+    if (!key) return;
+    const prevIdx = winnerByKey.get(key);
+    if (prevIdx === undefined || scoreWins(doc, docs[prevIdx])) {
+      winnerByKey.set(key, idx);
+    }
+  });
+  return docs.filter((doc, idx) => {
+    const key = skuGroupKey(doc.datosCrudos?.sku);
+    return !key || winnerByKey.get(key) === idx;
+  });
 }
 
 @Injectable()
@@ -64,7 +134,7 @@ export class VentaService {
     );
     const skip = (page - 1) * limit;
 
-    const [items, total, categorias] = await Promise.all([
+    const [items, categorias] = await Promise.all([
       this.model
         .find(filter)
         .sort({
@@ -72,15 +142,19 @@ export class VentaService {
           fuente: 1,
           'datosCrudos.idExterno': 1,
         })
-        .skip(skip)
-        .limit(limit)
+        .limit(1000)
         .lean(),
-      this.model.countDocuments(filter),
       this.model.distinct('categoriaScrape', { descartado: { $ne: true } }),
     ]);
 
+    // Un equipo por SKU: dedupe entre tiendas antes de paginar.
+    const deduped = dedupeSellableDocs(items);
+    const total = deduped.length;
+
     return {
-      products: items.map((item) => this.proyectar(item)),
+      products: deduped
+        .slice(skip, skip + limit)
+        .map((item) => this.proyectar(item)),
       total,
       page,
       limit,

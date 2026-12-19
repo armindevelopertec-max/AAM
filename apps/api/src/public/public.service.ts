@@ -4,7 +4,10 @@ import { Model } from 'mongoose';
 import { PrismaService } from '../prisma/prisma.service';
 import { StoresService } from '../stores/stores.service';
 import { KitsService } from '../kits/kits.service';
-import { nombrePresentable } from '../common/product-name';
+import {
+  isCodeOnlyName,
+  nombrePresentable,
+} from '../common/product-name';
 import {
   ScrapedProduct,
   ScrapedProductDocument,
@@ -222,9 +225,34 @@ export class PublicService {
       };
     });
 
+    // Mismo equipo en dos tiendas: en la web pública aparece una sola vez
+    // por SKU (gana el recomendado o, si no, el de nombre legible).
+    const winnerBySku = new Map<string, number>();
+    items.forEach((item, idx) => {
+      const key = item.sku.trim().toUpperCase();
+      if (key.length < 4 || !/[A-Z]/.test(key)) return;
+      const prevIdx = winnerBySku.get(key);
+      if (prevIdx === undefined) {
+        winnerBySku.set(key, idx);
+        return;
+      }
+      const prev = items[prevIdx];
+      const gana =
+        (item.recomendado && !prev.recomendado) ||
+        (isCodeOnlyName(prev.nombre, prev.sku) &&
+          !isCodeOnlyName(item.nombre, item.sku));
+      if (gana) winnerBySku.set(key, idx);
+    });
+    const dedupedItems = items.filter((item, idx) => {
+      const key = item.sku.trim().toUpperCase();
+      return (
+        key.length < 4 || !/[A-Z]/.test(key) || winnerBySku.get(key) === idx
+      );
+    });
+
     const filtradas = grupo
-      ? items.filter((item) => item.grupo === grupo)
-      : items;
+      ? dedupedItems.filter((item) => item.grupo === grupo)
+      : dedupedItems;
 
     // Orden para el visitante: primero las cámaras (lo que más se vende),
     // después alarmas, control de acceso y por último los accesorios.
