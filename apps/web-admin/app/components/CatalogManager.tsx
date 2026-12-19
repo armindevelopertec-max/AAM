@@ -853,24 +853,3 @@ function hasStock(datosCrudos: ScrapedProduct["datosCrudos"]): boolean {
     : datosCrudos.enStock;
 }
 
-function getPageNumbers(
-  current: number,
-  total: number,
-): (number | "…")[] {
-  const windowSize = 5;
-  let start = Math.max(1, current - Math.floor(windowSize / 2));
-  let end = start + windowSize - 1;
-  if (end > total) {
-    end = total;
-    start = Math.max(1, end - windowSize + 1);
-  }
-  const pages: (number | "…")[] = [];
-  if (start > 1) {
-    pages.push(1);
-    if (start > 2) pages.push("…");
-  }
-  for (let i = start; i <= end; i++) pages.push(i);
-  if (end < total - 1) pages.push("…");
-  if (end < total) pages.push(total);
-  return pages;
-}
