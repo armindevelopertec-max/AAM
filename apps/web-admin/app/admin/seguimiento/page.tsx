@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import SeguimientoManager from "../../components/SeguimientoManager";
+import PageHeader from "../../components/ui/PageHeader";
 import {
   getClients,
   getQuotesPage,
@@ -50,12 +51,7 @@ export default function SeguimientoPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header>
-        <h1 className="text-3xl font-bold">Seguimiento</h1>
-        <p className="mt-1 text-neutral-600 dark:text-neutral-400">
-          Historial de cotizaciones y ventas
-        </p>
-      </header>
+      <PageHeader title="Seguimiento" description="Historial de cotizaciones y ventas" />
       <SeguimientoManager initialQuotes={quotes} initialSales={sales} clients={clients} />
     </div>
   );

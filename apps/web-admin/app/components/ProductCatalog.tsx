@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { usePagedList } from "../lib/usePagedList";
+import Pagination from "./ui/Pagination";
+import SearchField from "./ui/SearchField";
 import {
   getVentaProductos,
   ventaProductoToProduct,
@@ -20,88 +23,47 @@ export default function ProductCatalog({
   inCartQty?: (productId: number) => number;
   showOriginalPrice?: boolean;
 }) {
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("all");
-  const [page, setPage] = useState(1);
   const [categories, setCategories] = useState<string[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const requestId = useRef(0);
-
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedQuery(query), 350);
-    return () => clearTimeout(t);
-  }, [query]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedQuery, activeCategory]);
-
-  useEffect(() => {
-    const id = ++requestId.current;
-    setLoading(true);
-    setError(null);
-    getVentaProductos({
-      buscar: debouncedQuery || undefined,
-      categoria: activeCategory === "all" ? undefined : activeCategory,
-      conStock: true,
-      page,
-      limit: PAGE_SIZE,
-    })
-      .then((venta) => {
-        if (id !== requestId.current) return;
-        setProducts(venta.products.map(ventaProductoToProduct));
-        setTotal(venta.total);
-        setTotalPages(venta.totalPages);
+  const {
+    items: products, page, totalPages, total, loading, error,
+    search: query, setSearch: setQuery, goToPage: goTo,
+  } = usePagedList<Product>(
+    (page, search) =>
+      getVentaProductos({
+        buscar: search || undefined,
+        categoria: activeCategory === "all" ? undefined : activeCategory,
+        conStock: true,
+        page,
+        limit: PAGE_SIZE,
+      }).then((venta) => {
         setCategories((prev) => (prev.length ? prev : venta.categorias ?? []));
-      })
-      .catch((err) => {
-        if (id !== requestId.current) return;
-        setError(err instanceof Error ? err.message : "Error desconocido");
-      })
-      .finally(() => {
-        if (id === requestId.current) setLoading(false);
-      });
-  }, [debouncedQuery, activeCategory, page]);
+        return {
+          items: venta.products.map(ventaProductoToProduct),
+          total: venta.total,
+          totalPages: venta.totalPages,
+        };
+      }),
+    { debounceMs: 350, deps: [activeCategory] },
+  );
 
   const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const to = Math.min(page * PAGE_SIZE, total);
 
-  function goTo(next: number) {
-    setPage(Math.min(Math.max(1, next), Math.max(1, totalPages)));
-  }
-
-  const pageNumbers = (() => {
-    const max = Math.max(1, totalPages);
-    const pages: (number | "...")[] = [];
-    const push = (n: number | "...") => {
-      if (pages[pages.length - 1] !== n) pages.push(n);
-    };
-    for (let i = 1; i <= max; i++) {
-      if (i === 1 || i === max || Math.abs(i - page) <= 2) push(i);
-      else if (pages[pages.length - 1] !== "...") push("...");
-    }
-    return pages;
-  })();
-
   return (
     <section>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar producto, SKU o categoría…"
-          className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-blue-500 dark:border-neutral-700 dark:bg-neutral-900"
-        />
+        <div className="min-w-0 flex-1">
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder="Buscar producto, SKU o categoría…"
+          />
+        </div>
         {/* Móvil: selector nativo (una sola línea) */}
         <select
           value={activeCategory}
-          onChange={(e) => setActiveCategory(e.target.value)}
+          onChange={(e) => { setActiveCategory(e.target.value); goTo(1); }}
           aria-label="Filtrar por categoría"
           className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm font-semibold text-neutral-700 outline-none focus:border-blue-500 sm:hidden dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
         >
@@ -115,7 +77,7 @@ export default function ProductCatalog({
         {/* Tablet / escritorio: píldoras */}
         <div className="hidden flex-wrap gap-2 sm:flex">
           <button
-            onClick={() => setActiveCategory("all")}
+            onClick={() => { setActiveCategory("all"); goTo(1); }}
             className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
               activeCategory === "all"
                 ? "border-blue-500 bg-blue-500 text-white"
@@ -130,7 +92,7 @@ export default function ProductCatalog({
           {categories.map((cat) => (
             <button
               key={cat}
-              onClick={() => setActiveCategory(cat)}
+              onClick={() => { setActiveCategory(cat); goTo(1); }}
               className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
                 activeCategory === cat
                   ? "border-blue-500 bg-blue-500 text-white"
@@ -257,52 +219,14 @@ export default function ProductCatalog({
         </div>
       )}
 
-      {/* ── Paginación ── */}
-      {totalPages > 1 && (
-        <div className="mt-6 flex flex-col items-center gap-2">
-          <div className="flex flex-wrap items-center justify-center gap-1">
-            <button
-              onClick={() => goTo(page - 1)}
-              disabled={page <= 1}
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-neutral-300 text-sm font-bold transition hover:border-blue-500 hover:text-blue-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-neutral-700"
-            >
-              ‹
-            </button>
-            {pageNumbers.map((n, i) =>
-              n === "..." ? (
-                <span
-                  key={`e${i}`}
-                  className="px-1 text-sm text-neutral-400"
-                >
-                  …
-                </span>
-              ) : (
-                <button
-                  key={n}
-                  onClick={() => goTo(n)}
-                  className={`h-8 w-8 rounded-md text-sm font-bold transition ${
-                    n === page
-                      ? "bg-blue-500 text-white"
-                      : "border border-neutral-300 hover:border-blue-500 hover:text-blue-500 dark:border-neutral-700"
-                  }`}
-                >
-                  {n}
-                </button>
-              ),
-            )}
-            <button
-              onClick={() => goTo(page + 1)}
-              disabled={page >= totalPages}
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-neutral-300 text-sm font-bold transition hover:border-blue-500 hover:text-blue-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-neutral-700"
-            >
-              ›
-            </button>
-          </div>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            Mostrando {from}–{to} de {total} · Página {page} de {totalPages}
-          </p>
-        </div>
-      )}
+      <div className="mt-6">
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onPage={goTo}
+          caption={`Mostrando ${from}–${to} de ${total} · Página ${page} de ${totalPages}`}
+        />
+      </div>
     </section>
   );
 }

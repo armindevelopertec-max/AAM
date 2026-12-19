@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Modal from "./ui/Modal";
 import {
   createQuoteFromSolicitud,
   getSolicitudes,
@@ -175,8 +176,11 @@ export default function SolicitudesManager() {
       )}
 
       {seleccion && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 dark:bg-neutral-900">
+        <Modal
+          onClose={() => setSeleccion(null)}
+          bottomOnMobile
+          panelClassName="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 dark:bg-neutral-900"
+        >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-xl font-bold">{seleccion.nombre}</h2>
@@ -283,8 +287,7 @@ export default function SolicitudesManager() {
                     : "Generar cotización"}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

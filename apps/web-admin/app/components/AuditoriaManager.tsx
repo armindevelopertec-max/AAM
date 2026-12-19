@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { usePagedList } from "../lib/usePagedList";
+import Pagination from "./ui/Pagination";
 import {
   getAuditoria,
   type AuditActor,
@@ -68,45 +70,29 @@ const selectClass =
   "w-full rounded-md border border-neutral-300 px-3 py-2.5 text-sm dark:border-neutral-700 dark:bg-neutral-800 sm:w-auto sm:py-2";
 
 export default function AuditoriaManager() {
-  const [entries, setEntries] = useState<AuditEntry[]>([]);
   const [actors, setActors] = useState<AuditActor[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
   const [actorId, setActorId] = useState("");
   const [group, setGroup] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    items: entries, page, totalPages, total, loading, error, goToPage: setPage,
+  } = usePagedList<AuditEntry>(
+    async (page) => {
+      const result = await getAuditoria({
+        page,
+        limit: PAGE_SIZE,
+        ...(actorId ? { actorId } : {}),
+        ...(group ? { action: group } : {}),
+      });
+      setActors(result.actors);
+      return {
+        items: result.items,
+        total: result.total,
+        totalPages: Math.max(1, Math.ceil(result.total / PAGE_SIZE)),
+      };
+    },
+    { deps: [actorId, group] },
+  );
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const result = await getAuditoria({
-          page,
-          limit: PAGE_SIZE,
-          ...(actorId ? { actorId } : {}),
-          ...(group ? { action: group } : {}),
-        });
-        if (!active) return;
-        setEntries(result.items);
-        setActors(result.actors);
-        setTotal(result.total);
-      } catch (err) {
-        if (active)
-          setError(err instanceof Error ? err.message : "Error desconocido");
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [page, actorId, group]);
-
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div className="flex flex-col gap-4">
@@ -219,27 +205,12 @@ export default function AuditoriaManager() {
         </>
       )}
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between gap-2">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
-            className="flex-1 rounded-md border border-neutral-300 px-3 py-2.5 text-sm transition hover:border-neutral-400 disabled:opacity-40 sm:flex-none sm:py-1.5 dark:border-neutral-700 dark:hover:border-neutral-500"
-          >
-            Anterior
-          </button>
-          <span className="shrink-0 text-sm text-neutral-500 dark:text-neutral-400">
-            Página {page} de {totalPages}
-          </span>
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages}
-            className="flex-1 rounded-md border border-neutral-300 px-3 py-2.5 text-sm transition hover:border-neutral-400 disabled:opacity-40 sm:flex-none sm:py-1.5 dark:border-neutral-700 dark:hover:border-neutral-500"
-          >
-            Siguiente
-          </button>
-        </div>
-      )}
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        onPage={setPage}
+        caption={`Página ${page} de ${totalPages}`}
+      />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import ProductCatalog from "./ProductCatalog";
 import { type CartLine } from "./CartDrawer";
 import { useCartStore } from "./CartStore";
+import { useConfirmDialog } from "./ui/ConfirmDialog";
 import {
   deleteKit,
   formatMoney,
@@ -230,9 +231,11 @@ export default function KitsManager() {
     [kit.lines],
   );
 
+  const { confirm, dialog } = useConfirmDialog();
+
   const removeKit = useCallback(
     async (target: Kit) => {
-      if (!confirm(`¿Eliminar el kit "${target.name}"?`)) return;
+      if (!(await confirm(`¿Eliminar el kit "${target.name}"?`, "Eliminar", true))) return;
       try {
         await deleteKit(target.id);
         if (kit.editingId === target.id) resetKit();
@@ -280,6 +283,7 @@ export default function KitsManager() {
 
   return (
     <div className="flex w-full flex-col gap-6">
+      {dialog}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold">Kits</h2>
       </div>

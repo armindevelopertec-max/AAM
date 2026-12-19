@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
+import { useConfirmDialog } from "../../components/ui/ConfirmDialog";
+import { usePagedList } from "../../lib/usePagedList";
+import Pagination from "../../components/ui/Pagination";
 import {
   getCatalogo,
   updateProducto,
@@ -118,13 +121,20 @@ function getProductId(p: CatalogoProducto): number {
 }
 
 export default function CatalogoPage() {
-  const [productos, setProductos] = useState<CatalogoProducto[]>([]);
-  const [total, setTotal] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const {
+    items: productos, page, totalPages, total, loading, error,
+    search: query, setSearch: setQuery, goToPage: setPage, setPage: setPageRaw,
+    setTotal, setTotalPages, reload,
+  } = usePagedList<CatalogoProducto>(
+    (page, search) =>
+      getCatalogo(search || undefined, undefined, undefined, page, 20).then(
+        (data) => ({
+          items: data.productos,
+          total: data.catalogo.total,
+          totalPages: data.catalogo.totalPages,
+        }),
+      ),
+  );
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -134,30 +144,12 @@ export default function CatalogoPage() {
   const [removingImageKey, setRemovingImageKey] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [importMsg, setImportMsg] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [newDraft, setNewDraft] = useState<Draft>(emptyDraft);
   const [createMsg, setCreateMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    getCatalogo(query || undefined, undefined, undefined, page, 20)
-      .then((data) => {
-        if (active) {
-          setProductos(data.productos);
-          setTotal(data.catalogo.total);
-          setTotalPages(data.catalogo.totalPages);
-        }
-      })
-      .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : "Error desconocido");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
-  }, [query, page]);
 
   const startEditRow = (p: CatalogoProducto) => {
     setRowError(null);
@@ -186,10 +178,7 @@ export default function CatalogoPage() {
     try {
       await updateProducto(editingId, toPatch(draft));
       cancelEdit();
-      const data = await getCatalogo(query || undefined, undefined, undefined, page, 20);
-      setProductos(data.productos);
-      setTotal(data.catalogo.total);
-      setTotalPages(data.catalogo.totalPages);
+      reload();
     } catch (err) {
       setRowError(err instanceof Error ? err.message : "No se pudo guardar");
     } finally {
@@ -197,17 +186,16 @@ export default function CatalogoPage() {
     }
   };
 
+  const { confirm, dialog } = useConfirmDialog();
+
   const removeRow = async (p: CatalogoProducto) => {
     const id = getProductId(p);
-    if (!confirm(`¿Eliminar el producto "${p.nombre}" (id ${id})?`)) return;
+    if (!(await confirm(`¿Eliminar el producto "${p.nombre}" (id ${id})?`, "Eliminar", true))) return;
     setDeletingId(id);
     setRowError(null);
     try {
       await deleteProducto(id);
-      const data = await getCatalogo(query || undefined, undefined, undefined, page, 20);
-      setProductos(data.productos);
-      setTotal(data.catalogo.total);
-      setTotalPages(data.catalogo.totalPages);
+      reload();
     } catch (err) {
       setRowError(err instanceof Error ? err.message : "No se pudo eliminar");
     } finally {
@@ -222,8 +210,7 @@ export default function CatalogoPage() {
     setUploadingImagesId(id);
     try {
       await uploadCatalogoImagenes(id, files);
-      const data = await getCatalogo(query || undefined, undefined, undefined, page, 20);
-      setProductos(data.productos);
+      reload();
     } catch (err) {
       setRowError(err instanceof Error ? err.message : "No se pudieron subir las imágenes");
     } finally {
@@ -236,8 +223,7 @@ export default function CatalogoPage() {
     setRemovingImageKey(key);
     try {
       await deleteCatalogoImagen(id, key);
-      const data = await getCatalogo(query || undefined, undefined, undefined, page, 20);
-      setProductos(data.productos);
+      reload();
     } catch (err) {
       setRowError(err instanceof Error ? err.message : "No se pudo eliminar la imagen");
     } finally {
@@ -271,7 +257,8 @@ export default function CatalogoPage() {
       const data = await getCatalogo(query || undefined, undefined, undefined, 1, 20);
       setTotal(data.catalogo.total);
       setTotalPages(data.catalogo.totalPages);
-      setPage(data.catalogo.totalPages);
+      setPageRaw(data.catalogo.totalPages);
+      reload();
     } catch (err) {
       setRowError(err instanceof Error ? err.message : "No se pudo crear el producto");
     } finally {
@@ -283,13 +270,10 @@ export default function CatalogoPage() {
     setImporting(true);
     try {
       const result = await importCatalogoFromJson();
-      alert(`Importados: ${result.imported}, Ya existían: ${result.skipped}, Total: ${result.total}`);
-      const data = await getCatalogo(query || undefined, undefined, undefined, page, 20);
-      setProductos(data.productos);
-      setTotal(data.catalogo.total);
-      setTotalPages(data.catalogo.totalPages);
+      setImportMsg(`Importados: ${result.imported} · Ya existían: ${result.skipped} · Total: ${result.total}`);
+      reload();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Error al importar");
+      setRowError(err instanceof Error ? err.message : "Error al importar");
     } finally {
       setImporting(false);
     }
@@ -303,6 +287,7 @@ export default function CatalogoPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      {dialog}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold">Catálogo CCTV</h1>
@@ -331,6 +316,12 @@ export default function CatalogoPage() {
           </button>
         </div>
       </header>
+      {importMsg && (
+        <p className="text-sm text-green-600 dark:text-green-400">{importMsg}</p>
+      )}
+      {rowError && (
+        <p className="text-sm text-red-600 dark:text-red-400">{rowError}</p>
+      )}
 
       {creando && (
         <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-4 dark:border-blue-900 dark:bg-blue-950/20">
@@ -481,7 +472,7 @@ export default function CatalogoPage() {
           <input
             id="query"
             value={query}
-            onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+            onChange={(e) => setQuery(e.target.value)}
             placeholder="Nombre, marca o modelo"
             className="mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-500 dark:border-neutral-700 dark:bg-neutral-900"
           />
@@ -635,7 +626,7 @@ export default function CatalogoPage() {
                             <Image src={image.accessUrl ?? image.url} alt={p.nombre ?? image.originalName} width={640} height={360} unoptimized className="h-32 w-full object-cover" />
                             {editMode && (
                               <button type="button"
-                                onClick={() => { if (confirm(`¿Eliminar imagen "${image.originalName}"?`)) void handleRemoveImage(pid, image.key); }}
+                                onClick={() => { void (async () => { if (await confirm(`¿Eliminar imagen "${image.originalName}"?`, "Eliminar", true)) await handleRemoveImage(pid, image.key); })(); }}
                                 disabled={removingImageKey === image.key}
                                 className="absolute right-2 top-2 rounded bg-black/70 px-2 py-1 text-[11px] font-medium text-white transition hover:bg-black disabled:opacity-60"
                               >
@@ -680,15 +671,12 @@ export default function CatalogoPage() {
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
-          <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}
-            className="rounded-md border border-neutral-300 px-3 py-1 text-sm transition hover:border-neutral-400 disabled:cursor-default disabled:opacity-50 dark:border-neutral-700">Anterior</button>
-          <span className="text-neutral-600 dark:text-neutral-300">Página {page} de {totalPages}</span>
-          <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages}
-            className="rounded-md border border-neutral-300 px-3 py-1 text-sm transition hover:border-neutral-400 disabled:cursor-default disabled:opacity-50 dark:border-neutral-700">Siguiente</button>
-        </div>
-      )}
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        onPage={setPage}
+        caption={`Página ${page} de ${totalPages}`}
+      />
     </div>
   );
 }

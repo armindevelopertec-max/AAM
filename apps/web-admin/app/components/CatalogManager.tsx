@@ -1,6 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
+import { useConfirmDialog } from "./ui/ConfirmDialog";
+import { usePagedList } from "../lib/usePagedList";
+import Pagination from "./ui/Pagination";
+import SearchField from "./ui/SearchField";
 import {
   getScrapedProducts,
   updateScrapedPrecio,
@@ -39,13 +43,20 @@ const toNum = (v: string) => {
 const toStr = (v: string) => (v.trim() ? v.trim() : undefined);
 
 export default function CatalogManager() {
-  const [items, setItems] = useState<ScrapedProduct[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [buscar, setBuscar] = useState("");
   const [filtroFuente, setFiltroFuente] = useState("");
-  const [loading, setLoading] = useState(true);
+  const {
+    items, total, page, totalPages, loading,
+    search: buscar, setSearch: setBuscar, goToPage: setPage, reload: fetchData,
+  } = usePagedList<ScrapedProduct>(
+    (page, search) =>
+      getScrapedProducts({
+        buscar: search || undefined,
+        fuente: filtroFuente || undefined,
+        page,
+        limit: 20,
+      }),
+    { deps: [filtroFuente] },
+  );
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -55,28 +66,6 @@ export default function CatalogManager() {
   const [uploadingImgsId, setUploadingImgsId] = useState<string | null>(null);
   const [removingImgKey, setRemovingImgKey] = useState<string | null>(null);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const products = await getScrapedProducts({
-        buscar: buscar || undefined,
-        fuente: filtroFuente || undefined,
-        page,
-        limit: 20,
-      });
-      setItems(products.items);
-      setTotal(products.total);
-      setTotalPages(products.totalPages);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [buscar, filtroFuente, page]);
-
-  useEffect(() => {
-    void fetchData();
-  }, [fetchData]);
 
   async function handleCrear() {
     setCreateMsg(null);
@@ -138,8 +127,10 @@ export default function CatalogManager() {
     }
   }
 
+  const { confirm, dialog } = useConfirmDialog();
+
   async function handleQuitarImagen(id: string, key: string) {
-    if (!confirm("¿Eliminar esta imagen?")) return;
+    if (!(await confirm("¿Eliminar esta imagen?", "Eliminar", true))) return;
     setCreateMsg(null);
     setRemovingImgKey(key);
     try {
@@ -154,6 +145,7 @@ export default function CatalogManager() {
 
   return (
     <div className="flex flex-col gap-6">
+      {dialog}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold">Catálogo de productos</h1>
@@ -379,16 +371,13 @@ export default function CatalogManager() {
       )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <input
-          type="text"
-          placeholder="Buscar por nombre, SKU o marca..."
-          value={buscar}
-          onChange={(e) => {
-            setBuscar(e.target.value);
-            setPage(1);
-          }}
-          className="w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800 sm:flex-1"
-        />
+        <div className="w-full sm:flex-1">
+          <SearchField
+            value={buscar}
+            onChange={setBuscar}
+            placeholder="Buscar por nombre, SKU o marca..."
+          />
+        </div>
         <select
           value={filtroFuente}
           onChange={(e) => {
@@ -586,52 +575,12 @@ export default function CatalogManager() {
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div className="flex flex-col items-center gap-2">
-          <div className="flex flex-wrap items-center justify-center gap-1">
-            <button
-              onClick={() => setPage(Math.max(1, page - 1))}
-              disabled={page === 1}
-              className="rounded border border-neutral-300 px-2 py-1 text-xs disabled:opacity-50 sm:px-3 sm:text-sm dark:border-neutral-700"
-            >
-              Anterior
-            </button>
-            {getPageNumbers(page, totalPages).map((p, i) =>
-              p === "…" ? (
-                <span
-                  key={`ellipsis-${i}`}
-                  className="px-1 text-xs text-neutral-400 sm:text-sm"
-                >
-                  …
-                </span>
-              ) : (
-                <button
-                  key={p}
-                  onClick={() => setPage(p)}
-                  disabled={p === page}
-                  className={`min-w-7 rounded border px-1.5 py-1 text-xs sm:min-w-8 sm:px-2 sm:text-sm ${
-                    p === page
-                      ? "border-blue-600 bg-blue-600 text-white"
-                      : "border-neutral-300 hover:border-blue-400 dark:border-neutral-700 dark:hover:border-blue-600"
-                  }`}
-                >
-                  {p}
-                </button>
-              ),
-            )}
-            <button
-              onClick={() => setPage(Math.min(totalPages, page + 1))}
-              disabled={page === totalPages}
-              className="rounded border border-neutral-300 px-2 py-1 text-xs disabled:opacity-50 sm:px-3 sm:text-sm dark:border-neutral-700"
-            >
-              Siguiente
-            </button>
-          </div>
-          <span className="text-xs text-neutral-500 sm:text-sm">
-            Página {page} de {totalPages} ({total} productos)
-          </span>
-        </div>
-      )}
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        onPage={setPage}
+        caption={`Página ${page} de ${totalPages} (${total} productos)`}
+      />
     </div>
   );
 }

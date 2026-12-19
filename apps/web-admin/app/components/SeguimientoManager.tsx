@@ -1,9 +1,29 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "./CartStore";
 import type { CartLine } from "./CartDrawer";
+import {
+  FileTextIcon,
+  PdfIcon,
+  CartIcon,
+  ConvertIcon,
+  KitIcon,
+  SendIcon,
+  XIcon,
+  ExcelIcon,
+  XmlIcon,
+  ImageIcon,
+  EyeIcon,
+  UserIcon,
+  CalendarIcon,
+  SearchIcon,
+} from "./ui/icons";
+import Pagination from "./ui/Pagination";
+import SearchField from "./ui/SearchField";
+import { formatDateTime } from "../lib/format";
+import { usePagedList } from "../lib/usePagedList";
 import {
   formatMoney,
   generateQuotePdf,
@@ -66,268 +86,6 @@ function StatusPill({ status }: { status: QuoteStatus }) {
   );
 }
 
-type IconProps = { className?: string };
-
-function IconBase({ className = "h-4 w-4", children }: IconProps & { children: ReactNode }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {children}
-    </svg>
-  );
-}
-
-function FileTextIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <polyline points="14 2 14 8 20 8" />
-      <line x1="16" y1="13" x2="8" y2="13" />
-      <line x1="16" y1="17" x2="8" y2="17" />
-      <polyline points="10 9 9 9 8 9" />
-    </IconBase>
-  );
-}
-
-function PdfIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <polyline points="14 2 14 8 20 8" />
-      <line x1="12" y1="18" x2="12" y2="12" />
-      <polyline points="9 15 12 18 15 15" />
-    </IconBase>
-  );
-}
-
-function CartIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <circle cx="8" cy="21" r="1" />
-      <circle cx="19" cy="21" r="1" />
-      <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
-    </IconBase>
-  );
-}
-
-function ConvertIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-      <path d="M8 16H3v-5" />
-      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-      <path d="M16 8h5v5" />
-    </IconBase>
-  );
-}
-
-function KitIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" />
-      <path d="M3 8l9 5 9-5" />
-      <path d="M12 13v8" />
-    </IconBase>
-  );
-}
-
-function SendIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <line x1="22" y1="2" x2="11" y2="13" />
-      <polygon points="22 2 15 22 11 13 2 9 22 2" />
-    </IconBase>
-  );
-}
-
-function XIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <circle cx="12" cy="12" r="10" />
-      <line x1="15" y1="9" x2="9" y2="15" />
-      <line x1="9" y1="9" x2="15" y2="15" />
-    </IconBase>
-  );
-}
-
-function ExcelIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <polyline points="14 2 14 8 20 8" />
-      <line x1="8" y1="13" x2="16" y2="13" />
-      <line x1="8" y1="17" x2="16" y2="17" />
-    </IconBase>
-  );
-}
-
-function XmlIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <polyline points="14 2 14 8 20 8" />
-      <path d="M9 13l-2 2 2 2" />
-      <path d="M15 13l2 2-2 2" />
-    </IconBase>
-  );
-}
-
-function ImageIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <rect x="3" y="3" width="18" height="18" rx="2" />
-      <circle cx="8.5" cy="8.5" r="1.5" />
-      <path d="M21 15l-5-5L5 21" />
-    </IconBase>
-  );
-}
-
-function EyeIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" />
-      <circle cx="12" cy="12" r="3" />
-    </IconBase>
-  );
-}
-
-function UserIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-      <circle cx="12" cy="7" r="4" />
-    </IconBase>
-  );
-}
-
-function CalendarIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-      <line x1="16" y1="2" x2="16" y2="6" />
-      <line x1="8" y1="2" x2="8" y2="6" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-    </IconBase>
-  );
-}
-
-function SearchIcon(props: IconProps) {
-  return (
-    <IconBase {...props}>
-      <circle cx="11" cy="11" r="8" />
-      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    </IconBase>
-  );
-}
-
-function formatDateTime(iso: string): string {
-  const date = new Date(iso);
-  const day = date.toLocaleDateString("es-MX");
-  const time = date.toLocaleTimeString("es-MX", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  return `${day} ${time}`;
-}
-
-function getPageNumbers(current: number, total: number): (number | "…")[] {
-  const windowSize = 5;
-  let start = Math.max(1, current - Math.floor(windowSize / 2));
-  let end = start + windowSize - 1;
-  if (end > total) {
-    end = total;
-    start = Math.max(1, end - windowSize + 1);
-  }
-  const pages: (number | "…")[] = [];
-  if (start > 1) {
-    pages.push(1);
-    if (start > 2) pages.push("…");
-  }
-  for (let i = start; i <= end; i++) pages.push(i);
-  if (end < total - 1) pages.push("…");
-  if (end < total) pages.push(total);
-  return pages;
-}
-
-function PaginationNav({
-  page,
-  totalPages,
-  onPage,
-}: {
-  page: number;
-  totalPages: number;
-  onPage: (p: number) => void;
-}) {
-  if (totalPages <= 1) return null;
-  const pages = getPageNumbers(page, totalPages);
-  const btn =
-    "min-w-8 rounded-md border border-neutral-300 px-2 py-1 text-sm font-medium transition hover:border-neutral-400 disabled:cursor-not-allowed disabled:opacity-40 dark:border-neutral-700 dark:hover:border-neutral-600";
-  return (
-    <nav className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-      <button disabled={page <= 1} onClick={() => onPage(page - 1)} className={btn}>
-        « Anterior
-      </button>
-      {pages.map((p, i) =>
-        p === "…" ? (
-          <span key={`e-${i}`} className="px-1 text-sm text-neutral-400">
-            …
-          </span>
-        ) : (
-          <button
-            key={p}
-            onClick={() => onPage(p)}
-            className={`${btn} ${
-              p === page
-                ? "border-blue-600 bg-blue-600 text-white hover:border-blue-600"
-                : ""
-            }`}
-          >
-            {p}
-          </button>
-        ),
-      )}
-      <button
-        disabled={page >= totalPages}
-        onClick={() => onPage(page + 1)}
-        className={btn}
-      >
-        Siguiente »
-      </button>
-    </nav>
-  );
-}
-
-function SearchField({
-  value,
-  onChange,
-  placeholder,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-}) {
-  return (
-    <label className="relative block">
-      <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="w-full rounded-lg border border-neutral-300 bg-white py-2 pl-9 pr-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-blue-500"
-      />
-    </label>
-  );
-}
-
 function mergeCartLines(current: CartLine[], extra: CartLine[]): CartLine[] {
   const result = [...current];
   for (const line of extra) {
@@ -353,110 +111,50 @@ export default function SeguimientoManager({
   clients: Client[];
 }) {
   const [tab, setTab] = useState<"cotizaciones" | "ventas">("cotizaciones");
-  const [quotesPage, setQuotesPage] = useState<Paginated<Quote>>(initialQuotes);
-  const [salesPage, setSalesPage] = useState<Paginated<Sale>>(initialSales);
-  const [quoteSearch, setQuoteSearch] = useState("");
-  const [saleSearch, setSaleSearch] = useState("");
-  const [debouncedQuoteSearch, setDebouncedQuoteSearch] = useState("");
-  const [debouncedSaleSearch, setDebouncedSaleSearch] = useState("");
-  const [quoteLoading, setQuoteLoading] = useState(false);
-  const [saleLoading, setSaleLoading] = useState(false);
   const [expandedSaleId, setExpandedSaleId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const { setPosLines, setQuoteLines, openDock } = useCartStore();
   const router = useRouter();
 
-  // Debounce de búsquedas
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedQuoteSearch(quoteSearch), 350);
-    return () => clearTimeout(t);
-  }, [quoteSearch]);
-
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedSaleSearch(saleSearch), 350);
-    return () => clearTimeout(t);
-  }, [saleSearch]);
-
-  // Vuelve a la página 1 cuando cambia la búsqueda
-  const prevQuoteSearch = useRef(debouncedQuoteSearch);
-  useEffect(() => {
-    if (prevQuoteSearch.current !== debouncedQuoteSearch) {
-      prevQuoteSearch.current = debouncedQuoteSearch;
-      setQuotesPage((p) => ({ ...p, page: 1 }));
-    }
-  }, [debouncedQuoteSearch]);
-
-  const prevSaleSearch = useRef(debouncedSaleSearch);
-  useEffect(() => {
-    if (prevSaleSearch.current !== debouncedSaleSearch) {
-      prevSaleSearch.current = debouncedSaleSearch;
-      setSalesPage((p) => ({ ...p, page: 1 }));
-    }
-  }, [debouncedSaleSearch]);
-
-  // Carga paginada de cotizaciones
-  const [quoteReload, setQuoteReload] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setQuoteLoading(true);
-    getQuotesPage({
-      page: quotesPage.page,
-      limit: PAGE_SIZE,
-      search: debouncedQuoteSearch || undefined,
-    })
-      .then((res) => {
-        if (active) setQuotesPage(res);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setQuoteLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [quotesPage.page, debouncedQuoteSearch, quoteReload]);
+  // Listas paginadas con buscador (hook compartido usePagedList + initial del page).
+  const quotes = usePagedList<Quote>(
+    (page, search) =>
+      getQuotesPage({ page, limit: PAGE_SIZE, search: search || undefined }),
+    {
+      debounceMs: 350,
+      initial: {
+        items: initialQuotes.items,
+        total: initialQuotes.total,
+        totalPages: initialQuotes.totalPages,
+      },
+    },
+  );
+  const sales = usePagedList<Sale>(
+    (page, search) =>
+      getSalesPage({ page, limit: PAGE_SIZE, search: search || undefined }),
+    {
+      debounceMs: 350,
+      initial: {
+        items: initialSales.items,
+        total: initialSales.total,
+        totalPages: initialSales.totalPages,
+      },
+    },
+  );
 
   // Corrección si la página quedó fuera de rango tras filtrar/eliminar
   useEffect(() => {
-    if (
-      quotesPage.totalPages > 0 &&
-      quotesPage.page > quotesPage.totalPages
-    ) {
-      setQuotesPage((p) => ({ ...p, page: p.totalPages }));
-    }
-  }, [quotesPage.page, quotesPage.totalPages]);
-
-  // Carga paginada de ventas
-  const [saleReload, setSaleReload] = useState(0);
+    if (quotes.totalPages > 0 && quotes.page > quotes.totalPages)
+      quotes.goToPage(quotes.totalPages);
+  }, [quotes.page, quotes.totalPages, quotes.goToPage]);
   useEffect(() => {
-    let active = true;
-    setSaleLoading(true);
-    getSalesPage({
-      page: salesPage.page,
-      limit: PAGE_SIZE,
-      search: debouncedSaleSearch || undefined,
-    })
-      .then((res) => {
-        if (active) setSalesPage(res);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setSaleLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [salesPage.page, debouncedSaleSearch, saleReload]);
+    if (sales.totalPages > 0 && sales.page > sales.totalPages)
+      sales.goToPage(sales.totalPages);
+  }, [sales.page, sales.totalPages, sales.goToPage]);
 
-  useEffect(() => {
-    if (salesPage.totalPages > 0 && salesPage.page > salesPage.totalPages) {
-      setSalesPage((p) => ({ ...p, page: p.totalPages }));
-    }
-  }, [salesPage.page, salesPage.totalPages]);
-
-  const refreshQuotes = useCallback(() => setQuoteReload((n) => n + 1), []);
-  const refreshSales = useCallback(() => setSaleReload((n) => n + 1), []);
+  const refreshQuotes = quotes.reload;
+  const refreshSales = sales.reload;
 
   // Cuando se crea una cotización o una venta desde el drawer (POS /
   // cotización) o se convierte una en venta, las listas se recargan solas.
@@ -683,7 +381,7 @@ export default function SeguimientoManager({
                 : "bg-neutral-200 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300"
             }`}
           >
-            {quotesPage.total}
+            {quotes.total}
           </span>
         </button>
         <button
@@ -703,7 +401,7 @@ export default function SeguimientoManager({
                 : "bg-neutral-200 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300"
             }`}
           >
-            {salesPage.total}
+            {sales.total}
           </span>
         </button>
       </div>
@@ -717,25 +415,25 @@ export default function SeguimientoManager({
               Historial de cotizaciones
             </h2>
             <SearchField
-              value={quoteSearch}
-              onChange={setQuoteSearch}
+              value={quotes.search}
+              onChange={quotes.setSearch}
               placeholder="Buscar por código (xcvg45) o cliente…"
             />
           </div>
 
-          {quotesPage.items.length === 0 ? (
+          {quotes.items.length === 0 ? (
             <p className="text-sm text-neutral-500 dark:text-neutral-400">
-              {debouncedQuoteSearch
-                ? `No se encontraron cotizaciones para «${debouncedQuoteSearch}».`
+              {quotes.search
+                ? `No se encontraron cotizaciones para «${quotes.search}».`
                 : "No hay cotizaciones."}
             </p>
           ) : (
             <div className="flex flex-col gap-4">
-              {quotesPage.items.map((quote) => (
+              {quotes.items.map((quote) => (
                 <article
                   key={quote.id}
                   className={`overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition hover:border-blue-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-blue-900 ${
-                    quoteLoading ? "opacity-60" : ""
+                    quotes.loading ? "opacity-60" : ""
                   }`}
                 >
                   <div className="flex flex-col gap-4 p-5">
@@ -938,12 +636,12 @@ export default function SeguimientoManager({
                 </article>
               ))}
 
-              <PaginationNav
-                page={quotesPage.page}
-                totalPages={quotesPage.totalPages}
-                onPage={(p) => setQuotesPage((prev) => ({ ...prev, page: p }))}
+              <Pagination
+                page={quotes.page}
+                totalPages={quotes.totalPages}
+                onPage={quotes.goToPage}
               />
-              {quoteLoading && (
+              {quotes.loading && (
                 <p className="text-center text-xs text-neutral-400">Cargando…</p>
               )}
             </div>
@@ -960,25 +658,25 @@ export default function SeguimientoManager({
               Historial de ventas
             </h2>
             <SearchField
-              value={saleSearch}
-              onChange={setSaleSearch}
+              value={sales.search}
+              onChange={sales.setSearch}
               placeholder="Buscar por código (xcvg45) o cliente…"
             />
           </div>
 
-          {salesPage.items.length === 0 ? (
+          {sales.items.length === 0 ? (
             <p className="text-sm text-neutral-500 dark:text-neutral-400">
-              {debouncedSaleSearch
-                ? `No se encontraron ventas para «${debouncedSaleSearch}».`
+              {sales.search
+                ? `No se encontraron ventas para «${sales.search}».`
                 : "No hay ventas."}
             </p>
           ) : (
             <div className="flex flex-col gap-4">
-              {salesPage.items.map((sale) => (
+              {sales.items.map((sale) => (
                 <article
                   key={sale.id}
                   className={`overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition hover:border-gold-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-gold-900 ${
-                    saleLoading ? "opacity-60" : ""
+                    sales.loading ? "opacity-60" : ""
                   }`}
                 >
                   <div className="flex flex-col gap-3 p-5">
@@ -1166,12 +864,12 @@ export default function SeguimientoManager({
                 </article>
               ))}
 
-              <PaginationNav
-                page={salesPage.page}
-                totalPages={salesPage.totalPages}
-                onPage={(p) => setSalesPage((prev) => ({ ...prev, page: p }))}
+              <Pagination
+                page={sales.page}
+                totalPages={sales.totalPages}
+                onPage={sales.goToPage}
               />
-              {saleLoading && (
+              {sales.loading && (
                 <p className="text-center text-xs text-neutral-400">Cargando…</p>
               )}
             </div>

@@ -16,6 +16,8 @@ import {
   type UserRole,
 } from "../lib/api";
 import { useAuth } from "./AuthProvider";
+import Modal from "./ui/Modal";
+import { useConfirmDialog } from "./ui/ConfirmDialog";
 
 const inputClass =
   "rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800";
@@ -146,9 +148,11 @@ function UsuariosSection(props: {
   onError: (e: string | null) => void;
 }) {
   const { users, isRoot, modal, setModal, onUsersChange, onError } = props;
+  const { confirm, dialog } = useConfirmDialog();
 
   return (
     <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
+      {dialog}
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-base font-semibold">Usuarios del sistema</h3>
         <button
@@ -216,10 +220,7 @@ function UsuariosSection(props: {
                   {isRoot && (
                     <button
                       onClick={async () => {
-                        if (
-                          !window.confirm(`¿Eliminar al usuario "${u.name}"?`)
-                        )
-                          return;
+                        if (!(await confirm(`¿Eliminar al usuario "${u.name}"?`, "Eliminar", true))) return;
                         try {
                           await deleteUser(u.id);
                           onUsersChange(await getUsers());
@@ -290,12 +291,7 @@ function UsuariosSection(props: {
                         {isRoot && (
                           <button
                             onClick={async () => {
-                              if (
-                                !window.confirm(
-                                  `¿Eliminar al usuario "${u.name}"?`,
-                                )
-                              )
-                                return;
+                              if (!(await confirm(`¿Eliminar al usuario "${u.name}"?`, "Eliminar", true))) return;
                               try {
                                 await deleteUser(u.id);
                                 onUsersChange(await getUsers());
@@ -375,14 +371,10 @@ function UserModal(props: {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      onClick={onClose}
+    <Modal
+      onClose={onClose}
+      panelClassName="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-neutral-200 bg-white p-4 shadow-xl sm:p-6 dark:border-neutral-800 dark:bg-neutral-900"
     >
-      <div
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-neutral-200 bg-white p-4 shadow-xl sm:p-6 dark:border-neutral-800 dark:bg-neutral-900"
-        onClick={(e) => e.stopPropagation()}
-      >
         <h2 className="mb-4 text-lg font-semibold">
           {editing ? "Editar usuario" : "Agregar usuario"}
         </h2>
@@ -485,8 +477,7 @@ function UserModal(props: {
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -585,14 +576,10 @@ function ClientesSection(props: {
       </div>
 
       {modal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setModal(false)}
+        <Modal
+          onClose={() => setModal(false)}
+          panelClassName="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-neutral-200 bg-white p-4 shadow-xl sm:p-6 dark:border-neutral-800 dark:bg-neutral-900"
         >
-          <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-neutral-200 bg-white p-4 shadow-xl sm:p-6 dark:border-neutral-800 dark:bg-neutral-900"
-            onClick={(e) => e.stopPropagation()}
-          >
             <h2 className="mb-4 text-lg font-semibold">Agregar cliente</h2>
             <form onSubmit={handleCreate} className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
@@ -661,8 +648,7 @@ function ClientesSection(props: {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {clients.length === 0 ? (

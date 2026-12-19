@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient, type Client } from "../lib/api";
+import Modal from "./ui/Modal";
 
 type ClientPickerProps = {
   clients: Client[];
@@ -171,11 +172,11 @@ export default function ClientPicker({
       )}
 
       {creating && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <form
-            onSubmit={handleCreate}
-            className="w-full max-w-sm rounded-lg border border-neutral-200 bg-white p-6 shadow-xl dark:border-neutral-800 dark:bg-neutral-900"
-          >
+        <Modal
+          onClose={() => setCreating(false)}
+          panelClassName="w-full max-w-sm rounded-lg border border-neutral-200 bg-white p-6 shadow-xl dark:border-neutral-800 dark:bg-neutral-900"
+        >
+          <form onSubmit={handleCreate}>
             <h3 className="mb-4 text-lg font-semibold">Nuevo cliente</h3>
             <div className="grid gap-3">
               <input
@@ -227,7 +228,7 @@ export default function ClientPicker({
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
     </div>
   );
