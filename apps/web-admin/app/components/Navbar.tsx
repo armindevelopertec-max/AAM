@@ -32,7 +32,7 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/80">
-      <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-3">
+      <nav className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-3">
         <div className="flex items-center gap-8">
           <Link
             href="/admin/dashboard"
@@ -41,7 +41,7 @@ export default function Navbar() {
           >
             <LogoLockup />
           </Link>
-          <div className="hidden items-center gap-6 md:flex">
+          <div className="hidden items-center gap-5 xl:flex">
             {visibleLinks.map((link) => {
                 const active = pathname === link.href;
                 return (
@@ -58,7 +58,7 @@ export default function Navbar() {
               })}
           </div>
         </div>
-        <div className="hidden items-center gap-4 md:flex">
+        <div className="hidden items-center gap-4 xl:flex">
           <ThemeToggle />
           {user && <span className="text-sm text-neutral-600 dark:text-neutral-400">{user.name}</span>}
           <button
@@ -70,7 +70,7 @@ export default function Navbar() {
         </div>
         <button
           onClick={() => setOpen(!open)}
-          className="-mr-2 flex h-10 w-10 items-center justify-center rounded-md md:hidden"
+          className="-mr-2 flex h-10 w-10 items-center justify-center rounded-md xl:hidden"
           aria-label="Abrir menú"
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -90,7 +90,7 @@ export default function Navbar() {
         </button>
       </nav>
       {open && (
-        <div className="border-t border-neutral-200 px-6 py-4 md:hidden dark:border-neutral-800">
+        <div className="border-t border-neutral-200 px-6 py-4 xl:hidden dark:border-neutral-800">
           <div className="flex flex-col gap-3">
             {visibleLinks.map((link) => {
                 const active = pathname === link.href;

@@ -5,6 +5,7 @@ import { useConfirmDialog } from "./ui/ConfirmDialog";
 import { usePagedList } from "../lib/usePagedList";
 import Pagination from "./ui/Pagination";
 import SearchField from "./ui/SearchField";
+import PageHeader from "./ui/PageHeader";
 import {
   getScrapedProducts,
   updateScrapedPrecio,
@@ -146,13 +147,10 @@ export default function CatalogManager() {
   return (
     <div className="flex flex-col gap-6">
       {dialog}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Catálogo de productos</h1>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-            Productos desde el catálogo compartido (Mongo). Edita precio y stock directamente.
-          </p>
-        </div>
+      <PageHeader
+        title="Catálogo de productos"
+        description="Productos desde el catálogo compartido (Mongo). Edita precio y stock directamente."
+      >
         <button
           onClick={() => {
             setCreando((c) => !c);
@@ -163,7 +161,7 @@ export default function CatalogManager() {
         >
           {creando ? "Cancelar" : "Agregar producto"}
         </button>
-      </div>
+      </PageHeader>
 
       {creando && (
         <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-4 dark:border-blue-900 dark:bg-blue-950/20">

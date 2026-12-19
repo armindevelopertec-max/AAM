@@ -44,19 +44,19 @@ export default function DashboardPage() {
       label: "Ventas hoy",
       value: formatMoney(data.sales.todayRevenue, currency),
       sub: `${data.sales.todayCount} operaciones`,
-      href: "/admin/pos",
+      href: "/admin/seguimiento",
     },
     {
       label: "Ventas totales",
       value: formatMoney(data.sales.revenue, currency),
       sub: `${data.sales.total} registradas`,
-      href: "/admin/pos",
+      href: "/admin/seguimiento",
     },
     {
       label: "Cotizaciones pendientes",
       value: String(data.quotes.pending),
       sub: `${data.quotes.total} en total`,
-      href: "/admin/quotes",
+      href: "/admin/seguimiento",
     },
     {
       label: "Productos con stock bajo",
@@ -75,7 +75,7 @@ export default function DashboardPage() {
         </p>
       </header>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
           <Link
             key={stat.label}

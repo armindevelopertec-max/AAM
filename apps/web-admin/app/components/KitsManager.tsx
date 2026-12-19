@@ -254,10 +254,6 @@ export default function KitsManager() {
   return (
     <div className="flex w-full flex-col gap-6">
       {dialog}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">Kits</h2>
-      </div>
-
       {listError && (
         <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400">
           {listError}

@@ -352,6 +352,7 @@ export default function CartDock() {
       if (errorTimer.current) clearTimeout(errorTimer.current);
     };
   }, []);
+  const [cartMenuOpen, setCartMenuOpen] = useState(false);
   const [kitCoverFile, setKitCoverFile] = useState<File | null>(null);
   const [kitCoverPreview, setKitCoverPreview] = useState<string | null>(null);
   const kitCoverObjectUrl = useRef<string | null>(null);
@@ -703,81 +704,51 @@ export default function CartDock() {
   const handlePosCheckout = () => submitDocument("pos");
   const handleQuoteCreate = () => submitDocument("quote");
 
+  const cartOptions = [
+    { kind: "pos" as const, label: "POS", count: posTotalItems, dot: "bg-gold-500", icon: (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M2 2h2l2.4 12.5a2 2 0 0 0 2 1.5h8.7a2 2 0 0 0 2-1.6L21 7H6" /></svg>) },
+    { kind: "quote" as const, label: "Cotización", count: quoteTotalItems, dot: "bg-amber-500", icon: (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M16 13H8M16 17H8M10 9H8" /></svg>) },
+    { kind: "kit" as const, label: "Kit", count: kitTotalItems, dot: "bg-indigo-500", icon: (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><path d="m3.3 7 8.7 5 8.7-5M12 22V12" /></svg>) },
+  ];
+  const totalCartItems = posTotalItems + quoteTotalItems + kitTotalItems;
+
   return (
     <>
-      {/* ── Botones flotantes ── */}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2 sm:bottom-6 sm:right-6 sm:gap-3">
+      {/* ── Botón flotante de carritos: uno solo, con menú de los 3 carritos ── */}
+      <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2 sm:bottom-6 sm:right-6">
+        {cartMenuOpen && (
+          <div className="flex flex-col gap-1 rounded-2xl border border-neutral-200 bg-white p-2 shadow-xl dark:border-neutral-800 dark:bg-neutral-900">
+            {cartOptions.map((option) => (
+              <button
+                key={option.kind}
+                onClick={() => {
+                  openDock(option.kind);
+                  setCartMenuOpen(false);
+                }}
+                className="flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium transition hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              >
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${option.dot}`} />
+                {option.icon}
+                <span className="flex-1">{option.label}</span>
+                {option.count > 0 && (
+                  <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-bold text-white">
+                    {option.count}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
         <button
-          onClick={() => openDock("kit")}
-          aria-label="Carrito de Kit"
-          className="relative flex h-14 items-center gap-2 rounded-full bg-indigo-600 px-4 text-white shadow-xl shadow-indigo-600/30 transition hover:bg-indigo-700 active:scale-95 dark:bg-indigo-600"
+          onClick={() => setCartMenuOpen((v) => !v)}
+          aria-label="Carritos"
+          aria-expanded={cartMenuOpen}
+          className="relative flex h-14 items-center gap-2 rounded-full bg-neutral-900 px-4 text-white shadow-xl transition hover:bg-neutral-800 active:scale-95 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-6 w-6"
-          >
-            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-            <path d="m3.3 7 8.7 5 8.7-5M12 22V12" />
-          </svg>
-          <span className="hidden text-sm font-bold sm:inline">Kit</span>
-          {kitTotalItems > 0 && (
-            <span className="flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1.5 text-xs font-bold">
-              {kitTotalItems}
-            </span>
-          )}
-        </button>
-        <button
-          onClick={() => openDock("quote")}
-          aria-label="Carrito de cotización"
-          className="relative flex h-14 items-center gap-2 rounded-full bg-amber-600 px-4 text-white shadow-xl shadow-amber-600/30 transition hover:bg-amber-700 active:scale-95 dark:bg-amber-600"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-6 w-6"
-          >
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <path d="M14 2v6h6" />
-            <path d="M16 13H8M16 17H8M10 9H8" />
-          </svg>
-          <span className="hidden text-sm font-bold sm:inline">Cotización</span>
-          {quoteTotalItems > 0 && (
-            <span className="flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1.5 text-xs font-bold">
-              {quoteTotalItems}
-            </span>
-          )}
-        </button>
-        <button
-          onClick={() => openDock("pos")}
-          aria-label="Carrito POS"
-          className="relative flex h-14 items-center gap-2 rounded-full bg-gold-600 px-4 text-white shadow-xl shadow-gold-600/30 transition hover:bg-gold-700 active:scale-95 dark:bg-gold-600"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-6 w-6"
-          >
-            <circle cx="9" cy="21" r="1.5" />
-            <circle cx="19" cy="21" r="1.5" />
-            <path d="M2 2h2l2.4 12.5a2 2 0 0 0 2 1.5h8.7a2 2 0 0 0 2-1.6L21 7H6" />
-          </svg>
-          <span className="hidden text-sm font-bold sm:inline">POS</span>
-          {posTotalItems > 0 && (
-            <span className="flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1.5 text-xs font-bold">
-              {posTotalItems}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6"><path d="M2 2h2l2.4 12.5a2 2 0 0 0 2 1.5h8.7a2 2 0 0 0 2-1.6L21 7H6" /></svg>
+          <span className="hidden text-sm font-bold sm:inline">Carritos</span>
+          {totalCartItems > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1.5 text-xs font-bold text-white dark:border-neutral-900">
+              {totalCartItems}
             </span>
           )}
         </button>
