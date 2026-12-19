@@ -9,6 +9,8 @@ export default function QuotesPage() {
       <PageHeader
         title="Cotizaciones"
         description="Arma cotizaciones y conviértelas en ventas"
+        badge="Vigencia y anticipo"
+        accent="bg-amber-500"
       />
       <CartWorkspace kind="quote" />
     </div>

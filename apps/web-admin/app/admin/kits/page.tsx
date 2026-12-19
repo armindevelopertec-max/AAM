@@ -8,6 +8,8 @@ export default function KitsPage() {
       <PageHeader
         title="Kits"
         description="Armá kits de equipos y cargalos desde cotizaciones o ventas"
+        badge="Plantilla reutilizable"
+        accent="bg-indigo-500"
       />
       <Suspense fallback={<p className="text-sm text-neutral-400">Cargando…</p>}>
         <KitsManager />
