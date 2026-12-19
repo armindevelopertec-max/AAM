@@ -11,7 +11,13 @@ import {
   type SetStateAction,
 } from "react";
 import type { CartLine } from "./CartDrawer";
-import { getVentaProductos, type Kit, type VentaProducto } from "../lib/api";
+import {
+  getVentaProductos,
+  type Kit,
+  type Product,
+  type VentaProducto,
+} from "../lib/api";
+import { addProductLine, mergeCartLines } from "../lib/cartLines";
 
 export type PosCart = {
   lines: CartLine[];
@@ -131,6 +137,8 @@ function load<T>(key: string, fallback: () => T): T {
   }
 }
 
+export type CartKind = "pos" | "quote" | "kit";
+
 type CartContextValue = {
   pos: PosCart;
   setPosLines: React.Dispatch<SetStateAction<CartLine[]>>;
@@ -161,9 +169,47 @@ type CartContextValue = {
   dockOpen: "pos" | "quote" | "kit" | null;
   openDock: (tipo: "pos" | "quote" | "kit") => void;
   closeDock: () => void;
+  /** Agrega un producto del catálogo al carrito indicado (abre el dock si estaba vacío). */
+  addProductToCart: (kind: CartKind, product: Product) => void;
+  /** Fusiona líneas ya armadas (recargar cotización/venta) y abre el dock. */
+  loadLinesToCart: (kind: "pos" | "quote", lines: CartLine[]) => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
+
+
+/**
+ * Un carrito persistido en localStorage (clave por usuario, misma semántica
+ * que antes: no escribe en el primer montaje). POS, cotización y kit son
+ * instancias de esta fábrica; solo cambian clave, defaults y campos extra.
+ */
+function useStoredCart<T extends { lines: CartLine[] }>(
+  key: string,
+  defaults: () => T,
+) {
+  const [state, setState] = useState<T>(() => load(key, defaults));
+  const hydrated = useRef(false);
+  useEffect(() => {
+    if (hydrated.current) localStorage.setItem(key, JSON.stringify(state));
+    hydrated.current = true;
+  }, [key, state]);
+
+  const setLines = useCallback((updater: SetStateAction<CartLine[]>) => {
+    setState((prev) => ({
+      ...prev,
+      lines: typeof updater === "function" ? updater(prev.lines) : updater,
+    }));
+  }, []);
+
+  const setField = useCallback(
+    <K extends keyof T>(field: K, value: T[K]) => {
+      setState((prev) => ({ ...prev, [field]: value }));
+    },
+    [],
+  );
+
+  return { state, setState, setLines, setField };
+}
 
 export function CartProvider({ children }: { children: ReactNode }) {
   // Las claves se calculan al montar: siguen al usuario de la sesión activa.
@@ -171,73 +217,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [quoteKey] = useState(() => userKey(QUOTE_KEY));
   const [kitKey] = useState(() => userKey(KIT_KEY));
 
-  const [pos, setPos] = useState<PosCart>(() => load(posKey, () => ({ ...DEFAULT_POS })));
-  const [quote, setQuote] = useState<QuoteCart>(() => load(quoteKey, defaultQuoteCart));
-  const [kit, setKit] = useState<KitCart>(() => load(kitKey, defaultKitCart));
+  const posCart = useStoredCart(posKey, () => ({ ...DEFAULT_POS }));
+  const quoteCart = useStoredCart(quoteKey, defaultQuoteCart);
+  const kitCart = useStoredCart(kitKey, defaultKitCart);
+  const { state: pos, setLines: setPosLines, setField: setPosField } = posCart;
+  const { state: quote, setLines: setQuoteLines, setField: setQuoteField } = quoteCart;
+  const { state: kit, setLines: setKitLines, setField: setKitField } = kitCart;
+
   const [kitRevision, setKitRevision] = useState(0);
+  const [documentsRevision, setDocumentsRevision] = useState(0);
+  const [dockOpen, setDockOpen] = useState<CartKind | null>(null);
 
-  const hydratedPos = useRef(false);
-  const hydratedQuote = useRef(false);
-  const hydratedKit = useRef(false);
-  useEffect(() => {
-    if (hydratedPos.current) localStorage.setItem(posKey, JSON.stringify(pos));
-    hydratedPos.current = true;
-  }, [pos, posKey]);
-  useEffect(() => {
-    if (hydratedQuote.current) localStorage.setItem(quoteKey, JSON.stringify(quote));
-    hydratedQuote.current = true;
-  }, [quote, quoteKey]);
-  useEffect(() => {
-    if (hydratedKit.current) localStorage.setItem(kitKey, JSON.stringify(kit));
-    hydratedKit.current = true;
-  }, [kit, kitKey]);
-
-  const setPosLines = useCallback((updater: SetStateAction<CartLine[]>) => {
-    setPos((prev) => ({
-      ...prev,
-      lines: typeof updater === "function" ? updater(prev.lines) : updater,
-    }));
-  }, []);
-
-  const setPosClientId = useCallback((id: string | null) => {
-    setPos((prev) => ({ ...prev, clientId: id }));
-  }, []);
-
-  const setPosField = useCallback(
-    <K extends keyof PosCart>(key: K, value: PosCart[K]) => {
-      setPos((prev) => ({ ...prev, [key]: value }));
-    },
-    [],
+  const setPosClientId = useCallback(
+    (id: string | null) => setPosField("clientId", id),
+    [setPosField],
   );
-
-  const setQuoteLines = useCallback((updater: SetStateAction<CartLine[]>) => {
-    setQuote((prev) => ({
-      ...prev,
-      lines: typeof updater === "function" ? updater(prev.lines) : updater,
-    }));
-  }, []);
-
-  const setQuoteClientId = useCallback((id: string | null) => {
-    setQuote((prev) => ({ ...prev, clientId: id }));
-  }, []);
-
-  const setQuoteField = useCallback(
-    <K extends keyof QuoteCart>(key: K, value: QuoteCart[K]) => {
-      setQuote((prev) => ({ ...prev, [key]: value }));
-    },
-    [],
+  const setQuoteClientId = useCallback(
+    (id: string | null) => setQuoteField("clientId", id),
+    [setQuoteField],
   );
-
   const resetQuote = useCallback(() => {
-    setQuote(defaultQuoteCart());
-  }, []);
+    quoteCart.setState(defaultQuoteCart());
+  }, [quoteCart]);
 
-  const setKitLines = useCallback((updater: SetStateAction<CartLine[]>) => {
-    setKit((prev) => ({
-      ...prev,
-      lines: typeof updater === "function" ? updater(prev.lines) : updater,
-    }));
-  }, []);
 
   /**
    * Las líneas guardadas antes de que existiera el precio de proveedor no lo
@@ -277,53 +279,72 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }, [pos.lines, quote.lines, kit.lines, setPosLines, setQuoteLines, setKitLines]);
 
-  const setKitName = useCallback((value: string) => {
-    setKit((prev) => ({ ...prev, name: value }));
-  }, []);
+  const setKitName = useCallback(
+    (value: string) => setKitField("name", value),
+    [setKitField],
+  );
+  const setKitDescription = useCallback(
+    (value: string) => setKitField("description", value),
+    [setKitField],
+  );
+  const setKitPriceOverride = useCallback(
+    (value: string) => setKitField("priceOverride", value),
+    [setKitField],
+  );
+  const setKitImageUrl = useCallback(
+    (value: string | null) => setKitField("imageUrl", value),
+    [setKitField],
+  );
 
-  const setKitDescription = useCallback((value: string) => {
-    setKit((prev) => ({ ...prev, description: value }));
-  }, []);
-
-  const setKitPriceOverride = useCallback((value: string) => {
-    setKit((prev) => ({ ...prev, priceOverride: value }));
-  }, []);
-
-  const setKitImageUrl = useCallback((value: string | null) => {
-    setKit((prev) => ({ ...prev, imageUrl: value }));
-  }, []);
-
-  const loadKit = useCallback((source: Kit) => {
-    setKit({
-      lines: [],
-      name: source.name,
-      description: source.description ?? "",
-      priceOverride:
-        source.priceOverride != null ? String(source.priceOverride) : "",
-      editingId: source.id,
-      imageUrl: source.imageUrl,
-    });
-  }, []);
+  const loadKit = useCallback(
+    (source: Kit) => {
+      kitCart.setState({
+        lines: [],
+        name: source.name,
+        description: source.description ?? "",
+        priceOverride:
+          source.priceOverride != null ? String(source.priceOverride) : "",
+        editingId: source.id,
+        imageUrl: source.imageUrl,
+      });
+    },
+    [kitCart],
+  );
 
   const resetKit = useCallback(() => {
-    setKit(defaultKitCart());
-  }, []);
+    kitCart.setState(defaultKitCart());
+  }, [kitCart]);
 
   const bumpKitRevision = useCallback(() => {
     setKitRevision((current) => current + 1);
   }, []);
 
-  const [documentsRevision, setDocumentsRevision] = useState(0);
   const bumpDocuments = useCallback(() => {
     setDocumentsRevision((current) => current + 1);
   }, []);
 
-  const [dockOpen, setDockOpen] = useState<"pos" | "quote" | "kit" | null>(null);
   const openDock = useCallback(
-    (tipo: "pos" | "quote" | "kit") => setDockOpen(tipo),
+    (tipo: CartKind) => setDockOpen(tipo),
     [],
   );
   const closeDock = useCallback(() => setDockOpen(null), []);
+
+  function addProductToCart(kind: CartKind, product: Product) {
+    const lines =
+      kind === "pos" ? pos.lines : kind === "quote" ? quote.lines : kit.lines;
+    if (lines.length === 0) setDockOpen(kind);
+    const setLines =
+      kind === "pos" ? setPosLines : kind === "quote" ? setQuoteLines : setKitLines;
+    setLines((current) => addProductLine(current, product));
+  }
+
+  function loadLinesToCart(kind: "pos" | "quote", lines: CartLine[]) {
+    if (lines.length === 0) return;
+    (kind === "pos" ? setPosLines : setQuoteLines)((current) =>
+      mergeCartLines(current, lines),
+    );
+    setDockOpen(kind);
+  }
 
   return (
     <CartContext.Provider
@@ -352,6 +373,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         dockOpen,
         openDock,
         closeDock,
+        addProductToCart,
+        loadLinesToCart,
       }}
     >
       {children}

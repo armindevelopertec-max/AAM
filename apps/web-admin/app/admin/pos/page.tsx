@@ -1,7 +1,5 @@
-"use client";
+import CartWorkspace from "../../components/CartWorkspace";
 
-import PosManager from "../../components/PosManager";
-
-export default function CotizadorPage() {
-  return <PosManager />;
+export default function PosPage() {
+  return <CartWorkspace kind="pos" />;
 }

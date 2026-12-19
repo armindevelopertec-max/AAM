@@ -1,6 +1,6 @@
 "use client";
 
-import QuotesManager from "../../components/QuotesManager";
+import CartWorkspace from "../../components/CartWorkspace";
 import PageHeader from "../../components/ui/PageHeader";
 
 export default function QuotesPage() {
@@ -10,7 +10,7 @@ export default function QuotesPage() {
         title="Cotizaciones"
         description="Arma cotizaciones y conviértelas en ventas"
       />
-      <QuotesManager />
+      <CartWorkspace kind="quote" />
     </div>
   );
 }

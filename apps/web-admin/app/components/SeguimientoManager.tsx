@@ -86,20 +86,6 @@ function StatusPill({ status }: { status: QuoteStatus }) {
   );
 }
 
-function mergeCartLines(current: CartLine[], extra: CartLine[]): CartLine[] {
-  const result = [...current];
-  for (const line of extra) {
-    const idx = result.findIndex(
-      (l) => l.productId === line.productId && l.fuente === line.fuente,
-    );
-    if (idx >= 0) {
-      result[idx] = { ...result[idx], quantity: result[idx].quantity + line.quantity };
-    } else {
-      result.push(line);
-    }
-  }
-  return result;
-}
 
 export default function SeguimientoManager({
   initialQuotes,
@@ -114,7 +100,7 @@ export default function SeguimientoManager({
   const [expandedSaleId, setExpandedSaleId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const { setPosLines, setQuoteLines, openDock } = useCartStore();
+  const { loadLinesToCart } = useCartStore();
   const router = useRouter();
 
   // Listas paginadas con buscador (hook compartido usePagedList + initial del page).
@@ -181,60 +167,50 @@ export default function SeguimientoManager({
     return resolved;
   }
 
-  function loadQuoteToCart(quote: Quote) {
-    const lines: CartLine[] = quote.items
-      .map((item) => {
-        if (item.productId == null) return null;
-        const line: CartLine = {
-          productId: item.productId,
-          fuente: item.fuente ?? "",
-          moneda: "BOB",
-          name: item.name,
-          sku: item.sku,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          originalPrice: item.originalPrice,
-          costPrice: 0,
-          precioProveedor: item.precioProveedor ?? 0,
-          imageUrl: null,
-        };
-        return line;
-      })
-      .filter((l): l is CartLine => l != null);
+  function loadDocumentToCart(
+    kind: "pos" | "quote",
+    items: Array<{
+      productId: number | null;
+      fuente?: string | null;
+      name: string;
+      sku: string;
+      quantity: number;
+      unitPrice: number;
+      originalPrice?: number;
+      precioProveedor?: number;
+    }>,
+  ) {
+    const lines: CartLine[] = items.flatMap((item) =>
+      item.productId == null
+        ? []
+        : [
+            {
+              productId: item.productId,
+              fuente: item.fuente ?? "",
+              moneda: "BOB",
+              name: item.name,
+              sku: item.sku,
+              quantity: item.quantity,
+              unitPrice: item.unitPrice,
+              originalPrice: item.originalPrice ?? item.unitPrice,
+              costPrice: 0,
+              precioProveedor: item.precioProveedor ?? 0,
+              imageUrl: null,
+            },
+          ],
+    );
     void (async () => {
       const resolved = await resolveImages(lines);
-      if (resolved.length === 0) return;
-      setQuoteLines((current) => mergeCartLines(current, resolved));
-      openDock("quote");
+      loadLinesToCart(kind, resolved);
     })();
   }
 
+  function loadQuoteToCart(quote: Quote) {
+    loadDocumentToCart("quote", quote.items);
+  }
+
   function loadSaleToPosCart(sale: Sale) {
-    const lines: CartLine[] = sale.items
-      .map((item) => {
-        if (item.productId == null) return null;
-        const line: CartLine = {
-          productId: item.productId,
-          fuente: item.fuente ?? "",
-          moneda: "BOB",
-          name: item.name,
-          sku: item.sku,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          originalPrice: item.unitPrice,
-          costPrice: 0,
-          precioProveedor: item.precioProveedor ?? 0,
-          imageUrl: null,
-        };
-        return line;
-      })
-      .filter((l): l is CartLine => l != null);
-    void (async () => {
-      const resolved = await resolveImages(lines);
-      if (resolved.length === 0) return;
-      setPosLines((current) => mergeCartLines(current, resolved));
-      openDock("pos");
-    })();
+    loadDocumentToCart("pos", sale.items);
   }
 
   async function handleGeneratePdf(quoteId: string) {

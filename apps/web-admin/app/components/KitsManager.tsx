@@ -70,6 +70,7 @@ export default function KitsManager() {
     loadKit,
     resetKit,
     openDock,
+    addProductToCart,
     kitRevision,
   } = useCartStore();
 
@@ -192,38 +193,7 @@ export default function KitsManager() {
     [loadKit, resolveImages, setKitLines, openDock],
   );
 
-  const addLine = useCallback(
-    (product: Product) => {
-      setKitLines((current) => {
-        const existing = current.find((l) => l.productId === product.id);
-        if (existing) {
-          return current.map((l) =>
-            l.productId === product.id
-              ? { ...l, quantity: Math.min(l.quantity + 1, product.stock) }
-              : l,
-          );
-        }
-        return [
-          ...current,
-          {
-            productId: product.id,
-            fuente: product.fuente ?? "",
-            moneda: product.moneda ?? "BOB",
-            name: product.name,
-            sku: product.sku,
-            quantity: 1,
-            unitPrice: product.price,
-            originalPrice: product.regularPrice || product.price,
-            costPrice: product.costPrice,
-            precioProveedor: product.precioProveedor ?? 0,
-            imageUrl: product.imageUrl,
-            unidad: product.unidad ?? null,
-          },
-        ];
-      });
-    },
-    [setKitLines],
-  );
+  const addLine = (product: Product) => addProductToCart("kit", product);
 
   const inCart = useCallback(
     (productId: number) =>
