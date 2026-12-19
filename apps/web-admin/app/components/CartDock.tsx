@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import ClientPicker from "./ClientPicker";
 import CartDrawer, { cartItemCount, type CartLine } from "./CartDrawer";
 import { useCartStore } from "./CartStore";
@@ -249,6 +256,42 @@ function MaintenanceBlock({
       )}
     </div>
   );
+
+}
+
+/** Totales de un carrito: misma fórmula para POS, cotización y kit. */
+function cartTotals(lines: CartLine[]) {
+  const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
+  const subtotalOriginal = lines.reduce(
+    (s, l) => s + l.originalPrice * l.quantity,
+    0,
+  );
+  return {
+    subtotal,
+    subtotalOriginal,
+    totalItems: lines.reduce((s, l) => s + cartItemCount(l), 0),
+    savings: subtotalOriginal - subtotal,
+    moneda: lines[0]?.moneda ?? "BOB",
+  };
+}
+
+/** Ítems para crear venta/cotización: los servicios van sin productId. */
+function toDocumentItems(lines: CartLine[]) {
+  return lines.map((l) =>
+    l.productId === INSTALL_ID || l.productId === MAINTENANCE_ID
+      ? {
+          quantity: l.quantity,
+          precio: l.unitPrice,
+          nombre: l.name,
+          sku: l.sku,
+        }
+      : {
+          productId: l.productId,
+          fuente: l.fuente || undefined,
+          quantity: l.quantity,
+          precio: l.unitPrice,
+        },
+  );
 }
 
 export default function CartDock() {
@@ -330,21 +373,22 @@ export default function CartDock() {
   const posClient = clientList.find((c) => c.id === pos.clientId) ?? null;
   const quoteClient = clientList.find((c) => c.id === quote.clientId) ?? null;
 
-  // ── Cálculos POS ──
-  const posSubtotal = pos.lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
-  const posSubtotalOriginal = pos.lines.reduce((s, l) => s + l.originalPrice * l.quantity, 0);
+  // ── Cálculos por carrito (misma fórmula para POS, cotización y kit) ──
+  const posT = cartTotals(pos.lines);
+  const posSubtotal = posT.subtotal;
+  const posSubtotalOriginal = posT.subtotalOriginal;
   const posTotal = posSubtotal;
-  const posTotalItems = pos.lines.reduce((s, l) => s + cartItemCount(l), 0);
-  const posTotalSavings = posSubtotalOriginal - posSubtotal;
-  const posMoneda = pos.lines[0]?.moneda ?? "BOB";
+  const posTotalItems = posT.totalItems;
+  const posTotalSavings = posT.savings;
+  const posMoneda = posT.moneda;
 
-  // ── Cálculos Cotización ──
-  const quoteSubtotal = quote.lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
-  const quoteSubtotalOriginal = quote.lines.reduce((s, l) => s + l.originalPrice * l.quantity, 0);
+  const quoteT = cartTotals(quote.lines);
+  const quoteSubtotal = quoteT.subtotal;
+  const quoteSubtotalOriginal = quoteT.subtotalOriginal;
   const quoteTotal = quoteSubtotal;
-  const quoteTotalItems = quote.lines.reduce((s, l) => s + cartItemCount(l), 0);
-  const quoteTotalSavings = quoteSubtotalOriginal - quoteSubtotal;
-  const quoteMoneda = quote.lines[0]?.moneda ?? "BOB";
+  const quoteTotalItems = quoteT.totalItems;
+  const quoteTotalSavings = quoteT.savings;
+  const quoteMoneda = quoteT.moneda;
   const quoteAdvance = Math.max(0, Number(quote.advancePayment) || 0);
   const quoteBalance = Math.max(quoteTotal - quoteAdvance, 0);
   const validDaysNum = Math.max(1, Number(quote.validDays) || 7);
@@ -352,338 +396,202 @@ export default function CartDock() {
     computeExpiresLabel(validDaysNum),
   );
 
-  // ── Cálculos Kit ──
-  const kitSubtotal = kit.lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
-  const kitSubtotalOriginal = kit.lines.reduce(
-    (s, l) => s + l.originalPrice * l.quantity,
-    0,
-  );
-  const kitTotalItems = kit.lines.reduce((s, l) => s + cartItemCount(l), 0);
-  const kitTotalSavings = kitSubtotalOriginal - kitSubtotal;
-  const kitMoneda = kit.lines[0]?.moneda ?? "BOB";
+  const kitT = cartTotals(kit.lines);
+  const kitSubtotal = kitT.subtotal;
+  const kitSubtotalOriginal = kitT.subtotalOriginal;
+  const kitTotalItems = kitT.totalItems;
+  const kitTotalSavings = kitT.savings;
+  const kitMoneda = kitT.moneda;
   const kitOverride = Math.max(0, Number(kit.priceOverride) || 0);
   const kitTotal = kitOverride > 0 ? kitOverride : kitSubtotal;
 
-  // ── POS: instalación ──
-  const togglePosInstallation = useCallback(
-    (checked: boolean) => {
-      setPosField("withInstallation", checked);
-      setPosLines((current) =>
-        checked
-          ? [
-              ...current.filter((l) => l.productId !== INSTALL_ID),
-              makeInstallLine(
-                Math.max(1, parseInt(pos.installPoints, 10) || 1),
-                Math.max(0, Number(pos.installPricePerPoint) || 0),
-              ),
-            ]
-          : current.filter((l) => l.productId !== INSTALL_ID),
-      );
+  // ── Líneas y servicios: lógica única parametrizada por carrito ──
+  // (Antes había una copia completa de cada handler para POS y cotización.)
+  type ServiceKind = "pos" | "quote";
+  type AnyKind = ServiceKind | "kit";
+  type SetCartLines = Dispatch<SetStateAction<CartLine[]>>;
+  type SetCartField = (key: string, value: string | boolean) => void;
+  const serviceSetters: Record<
+    ServiceKind,
+    {
+      setLines: SetCartLines;
+      setField: SetCartField;
+      installPoints: string;
+      installPricePerPoint: string;
+      maintenancePrice: string;
+    }
+  > = {
+    pos: {
+      setLines: setPosLines,
+      setField: setPosField as unknown as SetCartField,
+      installPoints: pos.installPoints,
+      installPricePerPoint: pos.installPricePerPoint,
+      maintenancePrice: pos.maintenancePrice,
     },
-    [setPosField, setPosLines, pos.installPoints, pos.installPricePerPoint],
-  );
-
-  const syncPosInstallation = useCallback(
-    (puntosOverride?: number, precioOverride?: number) => {
-      const puntos = Math.max(
-        1,
-        (puntosOverride ?? parseInt(pos.installPoints, 10)) || 1,
-      );
-      const precio = Math.max(
-        0,
-        (precioOverride ?? Number(pos.installPricePerPoint)) || 0,
-      );
-      setPosLines((current) => [
-        ...current.filter((l) => l.productId !== INSTALL_ID),
-        makeInstallLine(puntos, precio),
-      ]);
+    quote: {
+      setLines: setQuoteLines,
+      setField: setQuoteField as unknown as SetCartField,
+      installPoints: quote.installPoints,
+      installPricePerPoint: quote.installPricePerPoint,
+      maintenancePrice: quote.maintenancePrice,
     },
-    [setPosLines, pos.installPoints, pos.installPricePerPoint],
-  );
+  };
+  const setLinesFor = (kind: AnyKind): SetCartLines =>
+    kind === "kit" ? setKitLines : serviceSetters[kind].setLines;
 
-  const handlePosInstallPrice = useCallback(
-    (price: number) => {
-      const v = Math.max(price, 0);
-      setPosField("installPricePerPoint", String(v));
-      setPosLines((current) =>
+  function toggleInstallation(kind: ServiceKind, checked: boolean) {
+    const cart = serviceSetters[kind];
+    cart.setField("withInstallation", checked);
+    cart.setLines((current) =>
+      checked
+        ? [
+            ...current.filter((l) => l.productId !== INSTALL_ID),
+            makeInstallLine(
+              Math.max(1, parseInt(cart.installPoints, 10) || 1),
+              Math.max(0, Number(cart.installPricePerPoint) || 0),
+            ),
+          ]
+        : current.filter((l) => l.productId !== INSTALL_ID),
+    );
+  }
+
+  function syncInstallation(
+    kind: ServiceKind,
+    puntosOverride?: number,
+    precioOverride?: number,
+  ) {
+    const cart = serviceSetters[kind];
+    const puntos = Math.max(
+      1,
+      (puntosOverride ?? parseInt(cart.installPoints, 10)) || 1,
+    );
+    const precio = Math.max(
+      0,
+      (precioOverride ?? Number(cart.installPricePerPoint)) || 0,
+    );
+    cart.setLines((current) => [
+      ...current.filter((l) => l.productId !== INSTALL_ID),
+      makeInstallLine(puntos, precio),
+    ]);
+  }
+
+  function toggleMaintenance(kind: ServiceKind, checked: boolean) {
+    const cart = serviceSetters[kind];
+    cart.setField("withMaintenance", checked);
+    cart.setLines((current) =>
+      checked
+        ? [
+            ...current.filter((l) => l.productId !== MAINTENANCE_ID),
+            makeMaintenanceLine(Math.max(0, Number(cart.maintenancePrice) || 0)),
+          ]
+        : current.filter((l) => l.productId !== MAINTENANCE_ID),
+    );
+  }
+
+  function setServicePrice(
+    kind: ServiceKind,
+    productId: typeof INSTALL_ID | typeof MAINTENANCE_ID,
+    field: string,
+    price: number,
+  ) {
+    const v = Math.max(price, 0);
+    const cart = serviceSetters[kind];
+    cart.setField(field, String(v));
+    cart.setLines((current) =>
+      current.map((l) =>
+        l.productId === productId ? { ...l, unitPrice: v, originalPrice: v } : l,
+      ),
+    );
+  }
+
+  function setLinePrice(kind: AnyKind, productId: number, price: number) {
+    const v = Math.max(price, 0);
+    if (kind !== "kit" && productId === INSTALL_ID) {
+      setServicePrice(kind, INSTALL_ID, "installPricePerPoint", v);
+      return;
+    }
+    if (kind !== "kit" && productId === MAINTENANCE_ID) {
+      setServicePrice(kind, MAINTENANCE_ID, "maintenancePrice", v);
+      return;
+    }
+    setLinesFor(kind)((current) =>
+      current.map((l) =>
+        l.productId === productId ? { ...l, unitPrice: v } : l,
+      ),
+    );
+  }
+
+  function setLineQuantity(kind: AnyKind, productId: number, qty: number) {
+    if (kind !== "kit" && productId === INSTALL_ID) {
+      const next = Math.max(1, qty);
+      serviceSetters[kind].setField("installPoints", String(next));
+      serviceSetters[kind].setLines((current) =>
         current.map((l) =>
-          l.productId === INSTALL_ID ? { ...l, unitPrice: v, originalPrice: v } : l,
+          l.productId === INSTALL_ID ? { ...l, quantity: next } : l,
         ),
       );
-    },
-    [setPosField, setPosLines],
-  );
-
-  // ── POS: mantenimiento ──
-  const togglePosMaintenance = useCallback(
-    (checked: boolean) => {
-      setPosField("withMaintenance", checked);
-      setPosLines((current) =>
-        checked
-          ? [
-              ...current.filter((l) => l.productId !== MAINTENANCE_ID),
-              makeMaintenanceLine(Math.max(0, Number(pos.maintenancePrice) || 0)),
-            ]
-          : current.filter((l) => l.productId !== MAINTENANCE_ID),
-      );
-    },
-    [setPosField, setPosLines, pos.maintenancePrice],
-  );
-
-  const handlePosMaintenancePrice = useCallback(
-    (price: number) => {
-      const v = Math.max(price, 0);
-      setPosField("maintenancePrice", String(v));
-      setPosLines((current) =>
+      return;
+    }
+    if (kind !== "kit" && productId === MAINTENANCE_ID) {
+      const next = Math.max(1, qty);
+      serviceSetters[kind].setLines((current) =>
         current.map((l) =>
-          l.productId === MAINTENANCE_ID ? { ...l, unitPrice: v, originalPrice: v } : l,
+          l.productId === MAINTENANCE_ID ? { ...l, quantity: next } : l,
         ),
       );
-    },
-    [setPosField, setPosLines],
-  );
+      return;
+    }
+    setLinesFor(kind)((current) =>
+      current
+        .map((l) =>
+          l.productId === productId ? { ...l, quantity: Math.max(qty, 0) } : l,
+        )
+        .filter((l) => l.quantity > 0),
+    );
+  }
 
-  const handlePosLinePrice = useCallback(
-    (productId: number, price: number) => {
-      const v = Math.max(price, 0);
-      if (productId === INSTALL_ID) {
-        handlePosInstallPrice(v);
-        return;
-      }
-      if (productId === MAINTENANCE_ID) {
-        handlePosMaintenancePrice(v);
-        return;
-      }
-      setPosLines((current) =>
-        current.map((l) =>
-          l.productId === productId ? { ...l, unitPrice: v } : l,
-        ),
-      );
-    },
-    [setPosLines, handlePosInstallPrice, handlePosMaintenancePrice],
-  );
+  function removeLine(kind: AnyKind, productId: number) {
+    if (kind !== "kit") {
+      if (productId === INSTALL_ID)
+        serviceSetters[kind].setField("withInstallation", false);
+      if (productId === MAINTENANCE_ID)
+        serviceSetters[kind].setField("withMaintenance", false);
+    }
+    setLinesFor(kind)((current) =>
+      current.filter((l) => l.productId !== productId),
+    );
+  }
 
-  const setPosQuantity = useCallback(
-    (productId: number, qty: number) => {
-      if (productId === INSTALL_ID) {
-        const next = Math.max(1, qty);
-        setPosField("installPoints", String(next));
-        setPosLines((current) =>
-          current.map((l) =>
-            l.productId === INSTALL_ID ? { ...l, quantity: next } : l,
-          ),
-        );
-        return;
-      }
-      if (productId === MAINTENANCE_ID) {
-        const next = Math.max(1, qty);
-        setPosLines((current) =>
-          current.map((l) =>
-            l.productId === MAINTENANCE_ID ? { ...l, quantity: next } : l,
-          ),
-        );
-        return;
-      }
-      setPosLines((current) =>
-        current
-          .map((l) =>
-            l.productId === productId ? { ...l, quantity: Math.max(qty, 0) } : l,
-          )
-          .filter((l) => l.quantity > 0),
-      );
-    },
-    [setPosLines, setPosField],
-  );
+  // Wrappers con los nombres que ya usa el JSX de cada carrito.
+  const togglePosInstallation = (checked: boolean) =>
+    toggleInstallation("pos", checked);
+  const syncPosInstallation = (puntos?: number, precio?: number) =>
+    syncInstallation("pos", puntos, precio);
+  const togglePosMaintenance = (checked: boolean) =>
+    toggleMaintenance("pos", checked);
+  const handlePosLinePrice = (productId: number, price: number) =>
+    setLinePrice("pos", productId, price);
+  const setPosQuantity = (productId: number, qty: number) =>
+    setLineQuantity("pos", productId, qty);
+  const removePosLine = (productId: number) => removeLine("pos", productId);
 
-  const removePosLine = useCallback(
-    (productId: number) => {
-      if (productId === INSTALL_ID) {
-        setPosField("withInstallation", false);
-      }
-      if (productId === MAINTENANCE_ID) {
-        setPosField("withMaintenance", false);
-      }
-      setPosLines((current) => current.filter((l) => l.productId !== productId));
-    },
-    [setPosLines, setPosField],
-  );
+  const toggleQuoteInstallation = (checked: boolean) =>
+    toggleInstallation("quote", checked);
+  const syncQuoteInstallation = (puntos?: number, precio?: number) =>
+    syncInstallation("quote", puntos, precio);
+  const toggleQuoteMaintenance = (checked: boolean) =>
+    toggleMaintenance("quote", checked);
+  const handleQuoteLinePrice = (productId: number, price: number) =>
+    setLinePrice("quote", productId, price);
+  const setQuoteQuantity = (productId: number, qty: number) =>
+    setLineQuantity("quote", productId, qty);
+  const removeQuoteLine = (productId: number) => removeLine("quote", productId);
 
-  // ── Cotización: instalación ──
-  const toggleQuoteInstallation = useCallback(
-    (checked: boolean) => {
-      setQuoteField("withInstallation", checked);
-      setQuoteLines((current) =>
-        checked
-          ? [
-              ...current.filter((l) => l.productId !== INSTALL_ID),
-              makeInstallLine(
-                Math.max(1, parseInt(quote.installPoints, 10) || 1),
-                Math.max(0, Number(quote.installPricePerPoint) || 0),
-              ),
-            ]
-          : current.filter((l) => l.productId !== INSTALL_ID),
-      );
-    },
-    [setQuoteField, setQuoteLines, quote.installPoints, quote.installPricePerPoint],
-  );
-
-  const syncQuoteInstallation = useCallback(
-    (puntosOverride?: number, precioOverride?: number) => {
-      const puntos = Math.max(
-        1,
-        (puntosOverride ?? parseInt(quote.installPoints, 10)) || 1,
-      );
-      const precio = Math.max(
-        0,
-        (precioOverride ?? Number(quote.installPricePerPoint)) || 0,
-      );
-      setQuoteLines((current) => [
-        ...current.filter((l) => l.productId !== INSTALL_ID),
-        makeInstallLine(puntos, precio),
-      ]);
-    },
-    [setQuoteLines, quote.installPoints, quote.installPricePerPoint],
-  );
-
-  const handleQuoteInstallPrice = useCallback(
-    (price: number) => {
-      const v = Math.max(price, 0);
-      setQuoteField("installPricePerPoint", String(v));
-      setQuoteLines((current) =>
-        current.map((l) =>
-          l.productId === INSTALL_ID ? { ...l, unitPrice: v, originalPrice: v } : l,
-        ),
-      );
-    },
-    [setQuoteField, setQuoteLines],
-  );
-
-  // ── Cotización: mantenimiento ──
-  const toggleQuoteMaintenance = useCallback(
-    (checked: boolean) => {
-      setQuoteField("withMaintenance", checked);
-      setQuoteLines((current) =>
-        checked
-          ? [
-              ...current.filter((l) => l.productId !== MAINTENANCE_ID),
-              makeMaintenanceLine(Math.max(0, Number(quote.maintenancePrice) || 0)),
-            ]
-          : current.filter((l) => l.productId !== MAINTENANCE_ID),
-      );
-    },
-    [setQuoteField, setQuoteLines, quote.maintenancePrice],
-  );
-
-  const handleQuoteMaintenancePrice = useCallback(
-    (price: number) => {
-      const v = Math.max(price, 0);
-      setQuoteField("maintenancePrice", String(v));
-      setQuoteLines((current) =>
-        current.map((l) =>
-          l.productId === MAINTENANCE_ID ? { ...l, unitPrice: v, originalPrice: v } : l,
-        ),
-      );
-    },
-    [setQuoteField, setQuoteLines],
-  );
-
-  const handleQuoteLinePrice = useCallback(
-    (productId: number, price: number) => {
-      const v = Math.max(price, 0);
-      if (productId === INSTALL_ID) {
-        handleQuoteInstallPrice(v);
-        return;
-      }
-      if (productId === MAINTENANCE_ID) {
-        handleQuoteMaintenancePrice(v);
-        return;
-      }
-      setQuoteLines((current) =>
-        current.map((l) =>
-          l.productId === productId ? { ...l, unitPrice: v } : l,
-        ),
-      );
-    },
-    [setQuoteLines, handleQuoteInstallPrice, handleQuoteMaintenancePrice],
-  );
-
-  const setQuoteQuantity = useCallback(
-    (productId: number, qty: number) => {
-      if (productId === INSTALL_ID) {
-        const next = Math.max(1, qty);
-        setQuoteField("installPoints", String(next));
-        setQuoteLines((current) =>
-          current.map((l) =>
-            l.productId === INSTALL_ID ? { ...l, quantity: next } : l,
-          ),
-        );
-        return;
-      }
-      if (productId === MAINTENANCE_ID) {
-        const next = Math.max(1, qty);
-        setQuoteLines((current) =>
-          current.map((l) =>
-            l.productId === MAINTENANCE_ID ? { ...l, quantity: next } : l,
-          ),
-        );
-        return;
-      }
-      setQuoteLines((current) =>
-        current
-          .map((l) =>
-            l.productId === productId ? { ...l, quantity: Math.max(qty, 0) } : l,
-          )
-          .filter((l) => l.quantity > 0),
-      );
-    },
-    [setQuoteLines, setQuoteField],
-  );
-
-  const removeQuoteLine = useCallback(
-    (productId: number) => {
-      if (productId === INSTALL_ID) {
-        setQuoteField("withInstallation", false);
-      }
-      if (productId === MAINTENANCE_ID) {
-        setQuoteField("withMaintenance", false);
-      }
-      setQuoteLines((current) => current.filter((l) => l.productId !== productId));
-    },
-    [setQuoteLines, setQuoteField],
-  );
-
-  // ── Kit: líneas ──
-  const setKitQuantity = useCallback(
-    (productId: number, qty: number) => {
-      setKitLines((current) =>
-        current
-          .map((l) =>
-            l.productId === productId ? { ...l, quantity: Math.max(qty, 0) } : l,
-          )
-          .filter((l) => l.quantity > 0),
-      );
-    },
-    [setKitLines],
-  );
-
-  const removeKitLine = useCallback(
-    (productId: number) => {
-      setKitLines((current) => current.filter((l) => l.productId !== productId));
-    },
-    [setKitLines],
-  );
-
-  const handleKitLinePrice = useCallback(
-    (productId: number, price: number) => {
-      const v = Math.max(price, 0);
-      setKitLines((current) =>
-        current.map((l) =>
-          l.productId === productId ? { ...l, unitPrice: v } : l,
-        ),
-      );
-    },
-    [setKitLines],
-  );
+  const setKitQuantity = (productId: number, qty: number) =>
+    setLineQuantity("kit", productId, qty);
+  const removeKitLine = (productId: number) => removeLine("kit", productId);
+  const handleKitLinePrice = (productId: number, price: number) =>
+    setLinePrice("kit", productId, price);
 
   const handleKitCoverFile = useCallback((file: File) => {
     setKitCoverFile(file);
@@ -749,43 +657,41 @@ export default function CartDock() {
   }
 
   // ── Acciones ──
-  async function handlePosCheckout() {
+  async function submitDocument(kind: ServiceKind) {
     clearError();
     clearSuccess();
     setSaving(true);
     try {
-      const sale = await createSale({
-        clientId: posClient?.id,
-        discount: 0,
-        items: pos.lines.map((l) =>
-          l.productId === INSTALL_ID || l.productId === MAINTENANCE_ID
-            ? {
-                quantity: l.quantity,
-                precio: l.unitPrice,
-                nombre: l.name,
-                sku: l.sku,
-              }
-            : {
-                productId: l.productId,
-                fuente: l.fuente || undefined,
-                quantity: l.quantity,
-                precio: l.unitPrice,
-              },
-        ),
-      });
-      showSuccess(`Venta Code ${sale.code ?? sale.followNumber ?? sale.number} registrada por ${formatMoney(sale.total, posMoneda)}`);
-      bumpDocuments();
-      setPosLines([]);
-      setPosClientId(null);
-      setPosField("withInstallation", false);
-      setPosField("installDate", "");
-      setPosField("installTime", "");
-      setPosField("installPoints", "1");
-      setPosField("installPricePerPoint", "100");
-      setPosField("withMaintenance", false);
-      setPosField("maintenanceDate", "");
-      setPosField("maintenanceTime", "");
-      setPosField("maintenancePrice", "0");
+      if (kind === "pos") {
+        const sale = await createSale({
+          clientId: posClient?.id,
+          discount: 0,
+          items: toDocumentItems(pos.lines),
+        });
+        showSuccess(`Venta Code ${sale.code ?? sale.followNumber ?? sale.number} registrada por ${formatMoney(sale.total, posMoneda)}`);
+        bumpDocuments();
+        setPosLines([]);
+        setPosClientId(null);
+        setPosField("withInstallation", false);
+        setPosField("installDate", "");
+        setPosField("installTime", "");
+        setPosField("installPoints", "1");
+        setPosField("installPricePerPoint", "100");
+        setPosField("withMaintenance", false);
+        setPosField("maintenanceDate", "");
+        setPosField("maintenanceTime", "");
+        setPosField("maintenancePrice", "0");
+      } else {
+        const q = await createQuote({
+          clientId: quoteClient?.id,
+          discount: Math.max(0, quoteTotalSavings),
+          validDays: validDaysNum,
+          items: toDocumentItems(quote.lines),
+        });
+        showSuccess(`Cotización Code ${q.code ?? q.followNumber ?? q.number} creada por ${formatMoney(q.total, quoteMoneda)}`);
+        bumpDocuments();
+        resetQuote();
+      }
       closeDock();
     } catch (err) {
       showError(err instanceof Error ? err.message : "Error desconocido");
@@ -794,41 +700,8 @@ export default function CartDock() {
     }
   }
 
-  async function handleQuoteCreate() {
-    clearError();
-    clearSuccess();
-    setSaving(true);
-    try {
-      const q = await createQuote({
-        clientId: quoteClient?.id,
-        discount: Math.max(0, quoteTotalSavings),
-        validDays: validDaysNum,
-        items: quote.lines.map((line) =>
-          line.productId === INSTALL_ID || line.productId === MAINTENANCE_ID
-            ? {
-                quantity: line.quantity,
-                precio: line.unitPrice,
-                nombre: line.name,
-                sku: line.sku,
-              }
-            : {
-                productId: line.productId,
-                fuente: line.fuente || undefined,
-                quantity: line.quantity,
-                precio: line.unitPrice,
-              },
-        ),
-      });
-      showSuccess(`Cotización Code ${q.code ?? q.followNumber ?? q.number} creada por ${formatMoney(q.total, quoteMoneda)}`);
-      bumpDocuments();
-      resetQuote();
-      closeDock();
-    } catch (err) {
-      showError(err instanceof Error ? err.message : "Error desconocido");
-    } finally {
-      setSaving(false);
-    }
-  }
+  const handlePosCheckout = () => submitDocument("pos");
+  const handleQuoteCreate = () => submitDocument("quote");
 
   return (
     <>
