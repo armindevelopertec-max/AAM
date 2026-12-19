@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
+  groupByEquipment,
   isCodeOnlyName,
   nombrePresentable,
 } from '../common/product-name';
@@ -42,13 +43,6 @@ type SellableDoc = {
   } | null;
 };
 
-function skuGroupKey(sku?: string | null): string | null {
-  const key = (sku ?? '').trim().toUpperCase();
-  // SKUs cortos o solo numéricos ("0165") son códigos internos de una tienda:
-  // agruparlos juntaría equipos distintos. Solo se deduplica por SKU "real".
-  return key.length >= 4 && /[A-Z]/.test(key) ? key : null;
-}
-
 function sellableScore(doc: SellableDoc): [number, number, number] {
   const d = doc.datosCrudos ?? {};
   const conStock =
@@ -75,25 +69,26 @@ function scoreWins(a: SellableDoc, b: SellableDoc): boolean {
 }
 
 /**
- * El mismo equipo puede estar scrapeado en dos tiendas (dahubolivia y
- * dicabolivia) con distinto id, nombre y precio: en el catálogo de venta
- * debe aparecer UNA sola vez por SKU. Gana la ficha con stock, nombre
- * legible y menor precio. Los datos en Scraping no se tocan.
+ * El mismo equipo puede estar scrapeado en dos tiendas con SKU escrito
+ * distinto (prefijo DH- omitido, segmento -A- de audio omitido) y distinta
+ * ficha: en el catálogo de venta debe aparecer UNA sola vez. Gana la ficha
+ * con stock, nombre legible y menor precio. Los datos en Scraping no se
+ * tocan: ambas fichas siguen ahí para comparar proveedores.
  */
 export function dedupeSellableDocs<T extends SellableDoc>(docs: T[]): T[] {
-  const winnerByKey = new Map<string, number>();
-  docs.forEach((doc, idx) => {
-    const key = skuGroupKey(doc.datosCrudos?.sku);
-    if (!key) return;
-    const prevIdx = winnerByKey.get(key);
-    if (prevIdx === undefined || scoreWins(doc, docs[prevIdx])) {
-      winnerByKey.set(key, idx);
+  const groups = groupByEquipment(docs, (d) => ({
+    sku: d.datosCrudos?.sku,
+    nombre: d.datosCrudos?.nombre,
+  }));
+  const winners = new Set<T>();
+  for (const group of groups) {
+    let best = group[0];
+    for (const doc of group.slice(1)) {
+      if (scoreWins(doc, best)) best = doc;
     }
-  });
-  return docs.filter((doc, idx) => {
-    const key = skuGroupKey(doc.datosCrudos?.sku);
-    return !key || winnerByKey.get(key) === idx;
-  });
+    winners.add(best);
+  }
+  return docs.filter((d) => winners.has(d));
 }
 
 @Injectable()
@@ -280,7 +275,11 @@ export class VentaService {
       precioVenta,
       precioRegular: precioRegularFinal,
       precioProveedor,
-      moneda: (d.moneda as string) ?? 'BOB',
+      // Una tienda guarda "Bs"/"Bs." y la otra "BOB": se unifica para que
+      // el precio se vea igual en todas las tarjetas.
+      moneda: (['Bs', 'Bs.'].includes(((d.moneda as string) ?? '').trim())
+        ? 'BOB'
+        : (d.moneda as string)) || 'BOB',
       stock: typeof stockCantidad === 'number' ? stockCantidad : null,
       enStock:
         typeof stockCantidad === 'number'

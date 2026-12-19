@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StoresService } from '../stores/stores.service';
 import { KitsService } from '../kits/kits.service';
 import {
+  groupByEquipment,
   isCodeOnlyName,
   nombrePresentable,
 } from '../common/product-name';
@@ -225,30 +226,26 @@ export class PublicService {
       };
     });
 
-    // Mismo equipo en dos tiendas: en la web pública aparece una sola vez
-    // por SKU (gana el recomendado o, si no, el de nombre legible).
-    const winnerBySku = new Map<string, number>();
-    items.forEach((item, idx) => {
-      const key = item.sku.trim().toUpperCase();
-      if (key.length < 4 || !/[A-Z]/.test(key)) return;
-      const prevIdx = winnerBySku.get(key);
-      if (prevIdx === undefined) {
-        winnerBySku.set(key, idx);
-        return;
+    // Mismo equipo en dos tiendas (SKU escrito distinto): en la web
+    // pública aparece una sola vez (gana recomendado / nombre legible).
+    const equipmentGroups = groupByEquipment(items, (item) => ({
+      sku: item.sku,
+      nombre: item.nombre,
+    }));
+    const winnerItems = new Set<PublicCatalogItem>();
+    for (const group of equipmentGroups) {
+      let best = group[0];
+      for (const item of group.slice(1)) {
+        const gana =
+          (item.recomendado && !best.recomendado) ||
+          (best.recomendado === item.recomendado &&
+            isCodeOnlyName(best.nombre, best.sku) &&
+            !isCodeOnlyName(item.nombre, item.sku));
+        if (gana) best = item;
       }
-      const prev = items[prevIdx];
-      const gana =
-        (item.recomendado && !prev.recomendado) ||
-        (isCodeOnlyName(prev.nombre, prev.sku) &&
-          !isCodeOnlyName(item.nombre, item.sku));
-      if (gana) winnerBySku.set(key, idx);
-    });
-    const dedupedItems = items.filter((item, idx) => {
-      const key = item.sku.trim().toUpperCase();
-      return (
-        key.length < 4 || !/[A-Z]/.test(key) || winnerBySku.get(key) === idx
-      );
-    });
+      winnerItems.add(best);
+    }
+    const dedupedItems = items.filter((item) => winnerItems.has(item));
 
     const filtradas = grupo
       ? dedupedItems.filter((item) => item.grupo === grupo)

@@ -69,6 +69,44 @@ describe('dedupeSellableDocs', () => {
     expect(result[0].fuente).toBe('dahubolivia');
   });
 
+  it('fusiona el mismo equipo con prefijo DH- omitido en una tienda', () => {
+    const docs = [
+      doc('dicabolivia', 'XVR1B04-I/T', 'XVR1B04-I/T', { precioOferta: 380 }),
+      doc('dahubolivia', 'DH-XVR1B04-I/T', 'GRABADOR COOPER 4CH WIZSENSE', {
+        precioOferta: 380,
+      }),
+    ];
+    const result = dedupeSellableDocs(docs);
+    expect(result).toHaveLength(1);
+    expect(result[0].fuente).toBe('dahubolivia');
+  });
+
+  it('fusiona variantes -A- solo si el nombre coincide (mismo equipo)', () => {
+    const docs = [
+      doc('dahubolivia', 'DH-HAC-B1A21N-U-0280B', 'CAMARA HDCVI COOPER BALA 2MP PLASTICA', {
+        precioOferta: 230,
+      }),
+      doc('dahubolivia', 'DH-HAC-B1A21N-U-A-0280B', 'CAMARA HDCVI COOPER BALA 2MP PLASTICA', {
+        precioOferta: 255,
+      }),
+    ];
+    const result = dedupeSellableDocs(docs);
+    expect(result).toHaveLength(1);
+    expect(result[0].datosCrudos?.precioOferta).toBe(230);
+  });
+
+  it('NO fusiona la variante con audio si el nombre la distingue', () => {
+    const docs = [
+      doc('dahubolivia', 'IPC-HFW1230S1P-0280B-S6', 'CAMARA IP BALA 2MP', {
+        precioOferta: 486,
+      }),
+      doc('dahubolivia', 'IPC-HFW1230S1P-A-0280B-S6', 'CAMARA IP BALA 2MP CON AUDIO', {
+        precioOferta: 573,
+      }),
+    ];
+    expect(dedupeSellableDocs(docs)).toHaveLength(2);
+  });
+
   it('no agrupa SKUs cortos o solo numéricos (códigos internos de tienda)', () => {
     const docs = [
       doc('dicabolivia', '0165', 'DHI-XVR5216AN-S2'),

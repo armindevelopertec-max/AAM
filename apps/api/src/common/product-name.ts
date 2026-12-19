@@ -157,3 +157,98 @@ export function nombrePresentable(input: {
   const cortado = compuesto.slice(0, 90);
   return `${cortado.slice(0, cortado.lastIndexOf(' ')).trim()}…`;
 }
+
+/** SKU canónico para comparar equipos entre tiendas: mayúsculas, sin el
+ * prefijo de marca DH-/DHI- (una tienda lo omite: "DH-XVR1B04-I/T" en una,
+ * "XVR1B04-I/T" en la otra, es el mismo equipo). Devuelve null si el SKU es
+ * corto o solo numérico (códigos internos tipo "0165"): esos no agrupan. */
+export function canonicalSkuKey(sku: string | null | undefined): string | null {
+  let s = (sku ?? '').trim().toUpperCase().replace(/\s+/g, '-');
+  if (s.startsWith('DHI-')) s = s.slice(4);
+  else if (s.startsWith('DH-')) s = s.slice(3);
+  s = s.replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '');
+  return s.length >= 4 && /[A-Z]/.test(s) ? s : null;
+}
+
+function withoutAudioSegment(canonical: string): string {
+  return canonical.replace(/-A-(?=[0-9])/g, '-');
+}
+
+const BRAND_WORDS =
+  /\b(DAHUA|HIKVISION|IMOU|UNV|UNIVIEW|EZVIZ|HUAWEI|XIAOMI|SEAGATE|WESTERN\s*DIGITAL|WD|TP-LINK|TPLINK)\b/g;
+
+/** Nombre sin modelo ni marca, para comparar si dos fichas hablan de lo mismo. */
+function nameCoreKey(input: {
+  nombre?: string | null;
+  sku?: string | null;
+}): string {
+  const sku = (input.sku ?? '').trim().toUpperCase();
+  const base = canonicalSkuKey(input.sku) ?? '';
+  let s = (input.nombre ?? '').toUpperCase();
+  for (const token of new Set([sku, base, withoutAudioSegment(base)])) {
+    if (token) s = s.split(token).join(' ');
+  }
+  s = s
+    .replace(BRAND_WORDS, ' ')
+    .replace(/[^A-ZÁÉÍÓÚÑ0-9]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return s.length >= 8 ? s : '';
+}
+
+type EquipmentFields = {
+  sku?: string | null;
+  nombre?: string | null;
+};
+
+/**
+ * ¿Dos fichas son el mismo equipo? Sí si comparten SKU canónico, o si sus
+ * SKUs solo difieren en el segmento "-A-" (audio) **y** además el nombre
+ * normalizado coincide (si una dice "CON AUDIO" y la otra no, son variantes
+ * distintas y no se fusionan).
+ */
+export function sameEquipment(
+  a: EquipmentFields,
+  b: EquipmentFields,
+): boolean {
+  const ka = canonicalSkuKey(a.sku);
+  const kb = canonicalSkuKey(b.sku);
+  if (!ka || !kb) return false;
+  if (ka === kb) return true;
+  if (withoutAudioSegment(ka) !== withoutAudioSegment(kb)) return false;
+  const na = nameCoreKey(a);
+  return na.length > 0 && na === nameCoreKey(b);
+}
+
+/** Agrupa ítems que representan el mismo equipo (unión por sameEquipment). */
+export function groupByEquipment<T>(
+  items: T[],
+  fields: (item: T) => EquipmentFields,
+): T[][] {
+  const parent = items.map((_, i) => i);
+  const find = (x: number): number => {
+    let root = x;
+    while (parent[root] !== root) root = parent[root];
+    while (parent[x] !== root) {
+      const next = parent[x];
+      parent[x] = root;
+      x = next;
+    }
+    return root;
+  };
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      if (sameEquipment(fields(items[i]), fields(items[j]))) {
+        parent[find(i)] = find(j);
+      }
+    }
+  }
+  const groups = new Map<number, T[]>();
+  items.forEach((item, i) => {
+    const root = find(i);
+    const group = groups.get(root);
+    if (group) group.push(item);
+    else groups.set(root, [item]);
+  });
+  return [...groups.values()];
+}
