@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { nombrePresentable } from '../common/product-name';
 import {
   ScrapedProduct,
   ScrapedProductDocument,
@@ -192,7 +193,13 @@ export class VentaService {
     return {
       id: d.idExterno as number,
       fuente: doc.fuente as string,
-      nombre: (d.nombre as string) ?? '',
+      nombre: nombrePresentable({
+        nombre: d.nombre as string | undefined,
+        sku: d.sku as string | undefined,
+        marca: d.marca as string | undefined,
+        categoriaScrape: doc.categoriaScrape as string,
+        descripcionCorta: d.descripcionCorta as string | undefined,
+      }),
       sku: (d.sku as string) ?? '',
       marca: (d.marca as string) ?? '',
       categoria: (doc as Record<string, unknown>).categoriaScrape as string,

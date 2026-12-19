@@ -4,6 +4,7 @@ import { Model } from 'mongoose';
 import { PrismaService } from '../prisma/prisma.service';
 import { StoresService } from '../stores/stores.service';
 import { KitsService } from '../kits/kits.service';
+import { nombrePresentable } from '../common/product-name';
 import {
   ScrapedProduct,
   ScrapedProductDocument,
@@ -194,10 +195,17 @@ export class PublicService {
     const items: PublicCatalogItem[] = docs.map((doc) => {
       const imagen = doc.imagenesDescargadas?.[0];
       const nombreCrudo = doc.datosCrudos?.nombre ?? '';
+      const nombrePresentableTexto = nombrePresentable({
+        nombre: nombreCrudo,
+        sku: doc.datosCrudos?.sku,
+        marca: doc.datosCrudos?.marca,
+        categoriaScrape: doc.categoriaScrape,
+        descripcionCorta: doc.datosCrudos?.descripcionCorta,
+      });
       return {
         id: String(doc._id),
         sku: doc.datosCrudos?.sku ?? '',
-        nombre: nombrePublico(nombreCrudo) || nombreCrudo,
+        nombre: nombrePublico(nombrePresentableTexto) || nombreCrudo,
         descripcion:
           doc.datosCrudos?.descripcionCorta ??
           doc.datosCrudos?.descripcionLarga ??

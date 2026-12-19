@@ -21,6 +21,7 @@ import { PatchPublicoDto } from './dto/patch-publico.dto';
 import { PatchPrecioDto } from './dto/patch-precio.dto';
 import { PatchProductoDto } from './dto/patch-product.dto';
 import { CreateManualProductDto } from './dto/create-manual-product.dto';
+import { nombrePresentable } from '../common/product-name';
 
 @Injectable()
 export class ScrapingService {
@@ -87,7 +88,19 @@ export class ScrapingService {
           // si el usuario editó el nombre, se conserva al re-scrapear
           nombre: existing.datosCrudos.nombreEditado
             ? existing.datosCrudos.nombre
-            : prod.nombre,
+            : nombrePresentable({
+                nombre: nombrePresentable({
+              nombre: prod.nombre,
+              sku: prod.sku,
+              marca: prod.marca,
+              categoriaScrape: input.categoria,
+              descripcionCorta: prod.descripcion_corta,
+            }),
+                sku: prod.sku,
+                marca: prod.marca,
+                categoriaScrape: input.categoria,
+                descripcionCorta: prod.descripcion_corta,
+              }),
           nombreEditado: existing.datosCrudos.nombreEditado ?? false,
           sku: prod.sku,
           precioRegular: prod.precio_regular,
@@ -125,7 +138,13 @@ export class ScrapingService {
           urlOriginal: prod.url ?? '',
           datosCrudos: {
             idExterno: prod.id,
-            nombre: prod.nombre,
+            nombre: nombrePresentable({
+              nombre: prod.nombre,
+              sku: prod.sku,
+              marca: prod.marca,
+              categoriaScrape: input.categoria,
+              descripcionCorta: prod.descripcion_corta,
+            }),
             sku: prod.sku,
             precioRegular: prod.precio_regular,
             precioOferta: prod.precio_oferta,
