@@ -92,7 +92,7 @@ export default function SolicitudesManager() {
     setError(null);
     try {
       const quote = await createQuoteFromSolicitud(id);
-      router.push(`/admin/pos?tipo=quote`);
+      router.push(`/admin/productos?tipo=quote`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al crear la cotización");
     } finally {

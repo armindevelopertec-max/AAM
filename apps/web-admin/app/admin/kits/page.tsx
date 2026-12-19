@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// Los kits viven ahora en la página única de productos: /admin/pos?tipo=kit.
+// Los kits viven ahora en la página única de productos: /admin/productos?tipo=kit.
 // Se preserva ?desde= (semilla desde Seguimiento: quote:<id> | sale:<id>).
 export default async function KitsPage({
   searchParams,
@@ -10,7 +10,7 @@ export default async function KitsPage({
   const { desde } = await searchParams;
   redirect(
     desde
-      ? `/admin/pos?tipo=kit&desde=${encodeURIComponent(desde)}`
-      : "/admin/pos?tipo=kit",
+      ? `/admin/productos?tipo=kit&desde=${encodeURIComponent(desde)}`
+      : "/admin/productos?tipo=kit",
   );
 }

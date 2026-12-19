@@ -11,7 +11,7 @@ type NavLink = { href: string; label: string; roles?: string[] };
 
 const links: NavLink[] = [
   { href: "/admin/dashboard", label: "Dashboard" },
-  { href: "/admin/pos", label: "Productos" },
+  { href: "/admin/productos", label: "Productos" },
   { href: "/admin/solicitudes", label: "Solicitudes" },
   { href: "/admin/seguimiento", label: "Seguimiento" },
   { href: "/admin/products", label: "Scraping" },

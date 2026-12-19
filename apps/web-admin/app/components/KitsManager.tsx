@@ -179,7 +179,7 @@ export default function KitsManager() {
       }
     };
     void fetchSeed();
-    router.replace("/admin/pos?tipo=kit");
+    router.replace("/admin/productos?tipo=kit");
   }, [desde, router, resolveImages, resetKit, setKitLines, setKitName, openDock]);
 
   const startEdit = useCallback(
