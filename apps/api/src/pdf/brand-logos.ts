@@ -1,8 +1,8 @@
 /**
  * Logos de la marca SEGTECAM (SVG inline).
  *
- * Fuentes originales: `apps/web/public/brand/logo-icono.svg` y
- * `apps/web/public/brand/logo-nombre.svg`.
+ * Fuentes originales: `apps/web-publica/public/brand/logo-icono.svg` y
+ * `apps/web-publica/public/brand/logo-nombre.svg`.
  *
  * Se replican aquí como strings para que el backend pueda rasterizarlos con
  * `sharp` (pdfmake no acepta SVG de forma nativa). Se usa `currentColor`

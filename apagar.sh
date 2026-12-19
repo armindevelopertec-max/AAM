@@ -10,7 +10,7 @@ info()  { echo -e "\e[1;34m[INFO]\e[0m $1"; }
 ok()    { echo -e "\e[1;32m[OK]\e[0m   $1"; }
 
 info "Deteniendo servicios PM2..."
-pm2 delete aam-backend aam-frontend 2>/dev/null || true
+pm2 delete aam-backend aam-publica aam-admin aam-frontend 2>/dev/null || true
 pm2 save || true
 ok "PM2 limpio"
 

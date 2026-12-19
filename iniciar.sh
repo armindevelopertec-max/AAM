@@ -4,13 +4,14 @@
 #  - Contenedores (PostgreSQL, MongoDB, MinIO)
 #  - Cloudflared Tunnel (servicio systemd)
 #  - Backend NestJS (pm2)
-#  - Frontend Next.js (pm2)
+#  - Frontend público (pm2, :3003 -> www) + panel interno (pm2, :3004 -> aam)
 # =====================================================
 set -e
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 API_DIR="$ROOT/apps/api"
-WEB_DIR="$ROOT/apps/web"
+PUB_DIR="$ROOT/apps/web-publica"
+ADM_DIR="$ROOT/apps/web-admin"
 
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
@@ -88,10 +89,10 @@ fi
 
 pm2 delete aam-backend 2>/dev/null || true
 info "Iniciando aam-backend en pm2..."
-cd "$API_DIR" && pm2 start dist/src/main.js --name aam-backend
+cd "$API_DIR" && PORT=3002 pm2 start dist/src/main.js --name aam-backend
 
 for i in $(seq 1 120); do
-    if curl -sf -o /dev/null http://localhost:3001/catalogo 2>/dev/null; then
+    if curl -sf -o /dev/null http://localhost:3002/catalogo 2>/dev/null; then
         ok "Backend listo"
         break
     fi
@@ -100,26 +101,50 @@ for i in $(seq 1 120); do
 done
 
 # --------------------------------------------
-# 4) Frontend - PM2
+# 4) Frontend público - PM2 (:3003, detrás de www.segtecam.space)
 # --------------------------------------------
-info "Preparando frontend..."
-cd "$WEB_DIR"
+info "Preparando frontend público..."
+cd "$PUB_DIR"
 
-if need_build "$WEB_DIR"; then
-    info "Compilando frontend..."
-    npm run build || fail "Falló el build del frontend"
+if need_build "$PUB_DIR"; then
+    info "Compilando frontend público..."
+    npm run build || fail "Falló el build del frontend público"
 fi
 
-pm2 delete aam-frontend 2>/dev/null || true
-info "Iniciando aam-frontend en pm2..."
-cd "$WEB_DIR" && pm2 start npm --name aam-frontend -- start -- -H 0.0.0.0 -p 3000
+pm2 delete aam-publica 2>/dev/null || true
+info "Iniciando aam-publica en pm2..."
+cd "$PUB_DIR" && pm2 start npm --name aam-publica -- start -- -H 0.0.0.0 -p 3003
 
 for i in $(seq 1 60); do
-    if curl -sf -o /dev/null http://localhost:3000 2>/dev/null; then
-        ok "Frontend listo"
+    if curl -sf -o /dev/null http://localhost:3003 2>/dev/null; then
+        ok "Frontend público listo"
         break
     fi
-    [ "$i" = "60" ] && fail "Frontend no respondió a tiempo (revisa: pm2 logs aam-frontend)"
+    [ "$i" = "60" ] && fail "Frontend público no respondió a tiempo (revisa: pm2 logs aam-publica)"
+    sleep 1
+done
+
+# --------------------------------------------
+# 5) Panel interno - PM2 (:3004, detrás de aam.segtecam.space)
+# --------------------------------------------
+info "Preparando panel interno..."
+cd "$ADM_DIR"
+
+if need_build "$ADM_DIR"; then
+    info "Compilando panel interno..."
+    npm run build || fail "Falló el build del panel interno"
+fi
+
+pm2 delete aam-admin 2>/dev/null || true
+info "Iniciando aam-admin en pm2..."
+cd "$ADM_DIR" && pm2 start npm --name aam-admin -- start -- -H 0.0.0.0 -p 3004
+
+for i in $(seq 1 60); do
+    if curl -sf -o /dev/null http://localhost:3004/login 2>/dev/null; then
+        ok "Panel interno listo"
+        break
+    fi
+    [ "$i" = "60" ] && fail "Panel interno no respondió a tiempo (revisa: pm2 logs aam-admin)"
     sleep 1
 done
 
@@ -129,7 +154,8 @@ echo ""
 echo "==================================================="
 echo "  AAM INICIADO"
 echo "==================================================="
-echo "  Frontend : https://aam.segtecam.space"
-echo "  Backend  : http://localhost:3001"
+echo "  Pública  : https://www.segtecam.space (:3003)"
+echo "  Panel    : https://aam.segtecam.space (:3004)"
+echo "  Backend  : http://localhost:3002"
 echo "==================================================="
 pm2 list

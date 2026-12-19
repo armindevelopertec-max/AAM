@@ -8,15 +8,18 @@ desde tiendas en línea.
 |---------------|-----------------------------------------|--------|
 > **Flujo de trabajo (ramas, commits y deploy):** ver [`FLUJO_DE_TRABAJO.md`](FLUJO_DE_TRABAJO.md).
 
-| Frontend      | Next.js 16 (`apps/web`)                 | 3000   |
-| Backend       | NestJS 11 (`apps/api`)                  | 3001   |
+| Frontend público | Next.js 16 (`apps/web-publica`)     | 3000 dev / 3003 prod (`www`) |
+| Panel interno    | Next.js 16 (`apps/web-admin`)       | 3001 dev / 3004 prod (`aam`) |
+| Backend       | NestJS 11 (`apps/api`)                  | 3002   |
 | PostgreSQL    | `postgres:16-alpine` (datos POS)        | 5434   |
 | MongoDB       | `mongo:7` (catálogo maestro + scraping) | 27017  |
 | MinIO         | `minio/minio` (imágenes y PDFs, S3)     | 9000/9001 |
 
-La API y la web **solo escuchan en localhost**. En producción el tráfico público
-entra por un túnel de Cloudflare. El frontend consume la API por la ruta relativa
-`/api`, que Next.js reescribe hacia `localhost:3001` (`apps/web/next.config.ts`),
+La API y las webs **solo escuchan en localhost**. En producción el tráfico público
+entra por un túnel de Cloudflare: `www.segtecam.space` → app pública (`:3003`) y
+`aam.segtecam.space` → panel interno (`:3004`); el apex `segtecam.space` redirige a
+`www`. Cada frontend consume la API por la ruta relativa
+`/api`, que Next.js reescribe hacia `localhost:3002` (el `next.config.ts` de cada app),
 así nunca se expone el backend.
 
 ---
@@ -79,45 +82,49 @@ S3_ENDPOINT="http://localhost:9000"
 # S3_BUCKET="pos-productos"
 # S3_ACCESS_KEY="minioadmin"
 # S3_SECRET_KEY="minioadmin"
-# CORS_ORIGIN="http://localhost:3000"
+# CORS_ORIGIN="http://localhost:3000,http://localhost:3001"
 # STORE_NAME="SEGTECAM"
-# PORT=3001
+# PORT=3002
 ```
 
 Levantar con recarga en caliente:
 
 ```bash
-npm run start:dev            # http://localhost:3001
+npm run start:dev            # http://localhost:3002
 ```
 
-### 2.2 Frontend (Next.js)
+### 2.2 Frontends (Next.js, dos apps separadas)
 
 ```bash
-cd apps/web
+cd apps/web-publica            # sitio público (www)
 npm install
-npm run dev                  # http://localhost:3000
+npm run dev                    # http://localhost:3000
+
+cd apps/web-admin              # panel interno (aam): POS, ventas, cotizaciones…
+npm install
+npm run dev                    # http://localhost:3001
 ```
 
-El proxy `/api` -> `localhost:3001` funciona igual en dev y en producción
-(está en `apps/web/next.config.ts`, no requiere configuración adicional).
+El proxy `/api` -> `localhost:3002` funciona igual en dev y en producción
+(está en el `next.config.ts` de cada app, no requiere configuración adicional).
 
 ### 2.3 Acceso
 
-- Web: <http://localhost:3000>
-- API: <http://localhost:3001> (directa) — en el navegador entra siempre por `/api`
+- Web pública: <http://localhost:3000>
+- Panel interno: <http://localhost:3001> (login con usuarios reales, ver §5)
+- API: <http://localhost:3002> (directa) — en el navegador entra siempre por `/api`
 - MinIO consola: <http://localhost:9001> (admin) o <http://localhost:9101> si cambiaste puertos
-- Login: usuarios reales de producción (ver §5).
 
 ### 2.4 Atajo con un solo comando
 
-Existe `./iniciar-dev.sh` que levanta contenedores + API + web (dev) juntos.
-`Ctrl+C` detiene la API y la web; los contenedores quedan arriba.
+Existe `./iniciar-dev.sh` que levanta contenedores + API + ambos frontends (dev) juntos.
+`Ctrl+C` detiene la API y las webs; los contenedores quedan arriba.
 
 ---
 
 ## 3) Producción (servidor)
 
-El servidor real usa `./iniciar.sh` (levanta contenedores + backend + frontend
+El servidor real usa `./iniciar.sh` (levanta contenedores + backend + ambos frontends
 compilados + túnel Cloudflare). Detalles completos en:
 
 - `GUIA_DE_DESARROLLO.txt` — arquitectura, deploy, reglas de seguridad y verificación.
@@ -129,12 +136,20 @@ compilados + túnel Cloudflare). Detalles completos en:
 cd apps/api
 npm run build                # genera dist/ (obligatorio: detecta errores TS)
 # ...
-cd apps/web
+cd apps/web-publica
+npm run build                # compila y hace typecheck
+cd ../web-admin
 npm run build                # compila y hace typecheck
 # ...
 cd ..
-./iniciar.sh                 # todo: contenedores + backend + frontend + túnel
+./iniciar.sh                 # todo: contenedores + backend + frontends + túnel
 ```
+
+> El túnel de Cloudflare (config del servidor, no está en el repo) debe mapear
+> `www.segtecam.space` → `localhost:3003`, `aam.segtecam.space` → `localhost:3004`
+> y redirigir el apex `segtecam.space` a `www`. En `apps/api/.env` del servidor:
+> `PORT=3002` (iniciar.sh también lo fuerza al arrancar el backend) y
+> `CORS_ORIGIN=https://www.segtecam.space,https://aam.segtecam.space`.
 
 > `./iniciar.sh` genera el cliente Prisma y aplica las migraciones pendientes
 > (`prisma migrate deploy`) antes de levantar el backend. Si una migración
@@ -145,13 +160,14 @@ cd ..
 Verificar que quedó publicada:
 
 ```bash
-curl -I https://segtecam.space               # -> 200
-curl -I https://segtecam.space/api/catalogo  # -> 200
+curl -I https://www.segtecam.space               # -> 200
+curl -I https://www.segtecam.space/api/catalogo  # -> 200
+curl -I https://aam.segtecam.space/login         # -> 200
 ```
 
 > Regla de oro: en el servidor real **nunca** uses `next dev` frente a Cloudflare
 > (produce 403 en los recursos y 502 en el HMR). Siempre `build` + `next start`.
-> Tampoco abras los puertos 3000/3001 al exterior; el tráfico entra solo por el túnel.
+> Tampoco abras los puertos 3002/3003/3004 al exterior; el tráfico entra solo por el túnel.
 
 ---
 
@@ -207,7 +223,7 @@ Verificación rápida tras restaurar:
 
 ```bash
 podman exec saas-pos-db psql -U pos -d pos -c 'SELECT count(*) AS users FROM "User";'
-curl -s http://localhost:3001/products/<id>/image -o /dev/null -w '%{http_code}\n'   # -> 200
+curl -s http://localhost:3002/products/<id>/image -o /dev/null -w '%{http_code}\n'   # -> 200
 ```
 
 ---
@@ -239,8 +255,8 @@ El seed (`apps/api/prisma/seed.ts`) crea una tienda de prueba con el usuario
 | `S3_REGION`      | `us-east-1`                      | Región S3                                    |
 | `S3_ACCESS_KEY`  | `minioadmin`                     | Clave S3                                     |
 | `S3_SECRET_KEY`  | `minioadmin`                     | Secreto S3                                   |
-| `PORT`           | `3001`                           | Puerto del backend                           |
-| `CORS_ORIGIN`    | `*` (todos)                      | Orígenes permitidos (separados por coma)     |
+| `PORT`           | `3002`                           | Puerto del backend                           |
+| `CORS_ORIGIN`    | `*` (todos)                      | Orígenes permitidos (separados por coma); en prod: `https://www.segtecam.space,https://aam.segtecam.space` |
 | `STORE_NAME`     | `SEGTECAM`                       | Nombre en los PDFs                           |
 | `STORE_SUBTITLE` | `Distribuidor Autorizado`        | Subtítulo en los PDFs                        |
 | `STORE_PHONE`    | *(vacío)*                        | Teléfono en los PDFs                         |
@@ -251,11 +267,12 @@ El seed (`apps/api/prisma/seed.ts`) crea una tienda de prueba con el usuario
 
 ```
 apps/
-  api/        # NestJS (auth, products, sales, quotes, catalogo, scraping, files, pdf, dashboard)
-  web/        # Next.js App Router (login, POS, catálogo, cotizaciones, scraping, seguimiento)
+  api/           # NestJS :3002 (auth, products, sales, quotes, catalogo, scraping, files, pdf, dashboard)
+  web-publica/   # Next.js sitio público (www): inicio, catálogo, kits, contacto — dev :3000 / prod :3003
+  web-admin/     # Next.js panel interno (aam): login, POS, ventas, cotizaciones, scraping — dev :3001 / prod :3004
 docker-compose.yml      # PostgreSQL + MongoDB + MinIO
 iniciar.sh              # prod: contenedores + build + start + túnel
-iniciar-dev.sh          # dev: contenedores + API/web con recarga
+iniciar-dev.sh          # dev: contenedores + API/frontends con recarga
 GUIA_DE_DESARROLLO.txt          # reglas detalladas de desarrollo/deploy/seguridad
 GUIA_ENCENDIDO_APAGADO_TXT.txt  # apagar/encender servidor y cloudflared
 ```
