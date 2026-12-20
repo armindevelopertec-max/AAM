@@ -2,6 +2,11 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
+  groupByEquipment,
+  isCodeOnlyName,
+  nombrePresentable,
+} from '../common/product-name';
+import {
   ScrapedProduct,
   ScrapedProductDocument,
 } from '../mongo/schemas/scraped-product.schema';
@@ -23,6 +28,67 @@ export interface VentaProducto {
   unidad: string | null;
   metros: number | null;
   precioMetro: number | null;
+}
+
+type SellableDoc = {
+  fuente?: string;
+  categoriaScrape?: string;
+  datosCrudos?: {
+    sku?: string | null;
+    nombre?: string | null;
+    stockCantidad?: number | null;
+    enStock?: boolean | null;
+    precioOferta?: number | null;
+    precioRegular?: number | null;
+  } | null;
+};
+
+function sellableScore(doc: SellableDoc): [number, number, number] {
+  const d = doc.datosCrudos ?? {};
+  const conStock =
+    (typeof d.stockCantidad === 'number' && d.stockCantidad > 0) || d.enStock
+      ? 1
+      : 0;
+  const nombreLegible = isCodeOnlyName(d.nombre, d.sku) ? 0 : 1;
+  const precio =
+    typeof d.precioOferta === 'number' && d.precioOferta > 0
+      ? d.precioOferta
+      : typeof d.precioRegular === 'number'
+        ? d.precioRegular
+        : Number.POSITIVE_INFINITY;
+  return [conStock, nombreLegible, -precio];
+}
+
+function scoreWins(a: SellableDoc, b: SellableDoc): boolean {
+  const sa = sellableScore(a);
+  const sb = sellableScore(b);
+  for (let i = 0; i < sa.length; i++) {
+    if (sa[i] !== sb[i]) return sa[i] > sb[i];
+  }
+  return false;
+}
+
+/**
+ * El mismo equipo puede estar scrapeado en dos tiendas con SKU escrito
+ * distinto (prefijo DH- omitido, segmento -A- de audio omitido) y distinta
+ * ficha: en el catálogo de venta debe aparecer UNA sola vez. Gana la ficha
+ * con stock, nombre legible y menor precio. Los datos en Scraping no se
+ * tocan: ambas fichas siguen ahí para comparar proveedores.
+ */
+export function dedupeSellableDocs<T extends SellableDoc>(docs: T[]): T[] {
+  const groups = groupByEquipment(docs, (d) => ({
+    sku: d.datosCrudos?.sku,
+    nombre: d.datosCrudos?.nombre,
+  }));
+  const winners = new Set<T>();
+  for (const group of groups) {
+    let best = group[0];
+    for (const doc of group.slice(1)) {
+      if (scoreWins(doc, best)) best = doc;
+    }
+    winners.add(best);
+  }
+  return docs.filter((d) => winners.has(d));
 }
 
 @Injectable()
@@ -63,7 +129,7 @@ export class VentaService {
     );
     const skip = (page - 1) * limit;
 
-    const [items, total, categorias] = await Promise.all([
+    const [items, categorias] = await Promise.all([
       this.model
         .find(filter)
         .sort({
@@ -71,15 +137,19 @@ export class VentaService {
           fuente: 1,
           'datosCrudos.idExterno': 1,
         })
-        .skip(skip)
-        .limit(limit)
+        .limit(1000)
         .lean(),
-      this.model.countDocuments(filter),
       this.model.distinct('categoriaScrape', { descartado: { $ne: true } }),
     ]);
 
+    // Un equipo por SKU: dedupe entre tiendas antes de paginar.
+    const deduped = dedupeSellableDocs(items);
+    const total = deduped.length;
+
     return {
-      products: items.map((item) => this.proyectar(item)),
+      products: deduped
+        .slice(skip, skip + limit)
+        .map((item) => this.proyectar(item)),
       total,
       page,
       limit,
@@ -192,14 +262,24 @@ export class VentaService {
     return {
       id: d.idExterno as number,
       fuente: doc.fuente as string,
-      nombre: (d.nombre as string) ?? '',
+      nombre: nombrePresentable({
+        nombre: d.nombre as string | undefined,
+        sku: d.sku as string | undefined,
+        marca: d.marca as string | undefined,
+        categoriaScrape: doc.categoriaScrape as string,
+        descripcionCorta: d.descripcionCorta as string | undefined,
+      }),
       sku: (d.sku as string) ?? '',
       marca: (d.marca as string) ?? '',
       categoria: (doc as Record<string, unknown>).categoriaScrape as string,
       precioVenta,
       precioRegular: precioRegularFinal,
       precioProveedor,
-      moneda: (d.moneda as string) ?? 'BOB',
+      // Una tienda guarda "Bs"/"Bs." y la otra "BOB": se unifica para que
+      // el precio se vea igual en todas las tarjetas.
+      moneda: (['Bs', 'Bs.'].includes(((d.moneda as string) ?? '').trim())
+        ? 'BOB'
+        : (d.moneda as string)) || 'BOB',
       stock: typeof stockCantidad === 'number' ? stockCantidad : null,
       enStock:
         typeof stockCantidad === 'number'

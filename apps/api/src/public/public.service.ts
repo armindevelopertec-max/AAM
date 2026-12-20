@@ -5,6 +5,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StoresService } from '../stores/stores.service';
 import { KitsService } from '../kits/kits.service';
 import {
+  groupByEquipment,
+  isCodeOnlyName,
+  nombrePresentable,
+} from '../common/product-name';
+import {
   ScrapedProduct,
   ScrapedProductDocument,
 } from '../mongo/schemas/scraped-product.schema';
@@ -194,10 +199,17 @@ export class PublicService {
     const items: PublicCatalogItem[] = docs.map((doc) => {
       const imagen = doc.imagenesDescargadas?.[0];
       const nombreCrudo = doc.datosCrudos?.nombre ?? '';
+      const nombrePresentableTexto = nombrePresentable({
+        nombre: nombreCrudo,
+        sku: doc.datosCrudos?.sku,
+        marca: doc.datosCrudos?.marca,
+        categoriaScrape: doc.categoriaScrape,
+        descripcionCorta: doc.datosCrudos?.descripcionCorta,
+      });
       return {
         id: String(doc._id),
         sku: doc.datosCrudos?.sku ?? '',
-        nombre: nombrePublico(nombreCrudo) || nombreCrudo,
+        nombre: nombrePublico(nombrePresentableTexto) || nombreCrudo,
         descripcion:
           doc.datosCrudos?.descripcionCorta ??
           doc.datosCrudos?.descripcionLarga ??
@@ -214,9 +226,30 @@ export class PublicService {
       };
     });
 
+    // Mismo equipo en dos tiendas (SKU escrito distinto): en la web
+    // pública aparece una sola vez (gana recomendado / nombre legible).
+    const equipmentGroups = groupByEquipment(items, (item) => ({
+      sku: item.sku,
+      nombre: item.nombre,
+    }));
+    const winnerItems = new Set<PublicCatalogItem>();
+    for (const group of equipmentGroups) {
+      let best = group[0];
+      for (const item of group.slice(1)) {
+        const gana =
+          (item.recomendado && !best.recomendado) ||
+          (best.recomendado === item.recomendado &&
+            isCodeOnlyName(best.nombre, best.sku) &&
+            !isCodeOnlyName(item.nombre, item.sku));
+        if (gana) best = item;
+      }
+      winnerItems.add(best);
+    }
+    const dedupedItems = items.filter((item) => winnerItems.has(item));
+
     const filtradas = grupo
-      ? items.filter((item) => item.grupo === grupo)
-      : items;
+      ? dedupedItems.filter((item) => item.grupo === grupo)
+      : dedupedItems;
 
     // Orden para el visitante: primero las cámaras (lo que más se vende),
     // después alarmas, control de acceso y por último los accesorios.

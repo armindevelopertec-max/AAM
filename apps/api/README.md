@@ -15,7 +15,7 @@ de la raíz del repositorio para la documentación completa (local y producción
 npm install
 npx prisma generate
 # crear .env (ver README raíz, sección "Desarrollo local")
-npm run start:dev            # http://localhost:3001
+npm run start:dev            # http://localhost:3002
 ```
 
 ## Scripts
@@ -37,4 +37,4 @@ con al menos `DATABASE_URL` y `JWT_SECRET`.
 ## Variables de entorno
 
 Referencia completa en el README raíz (§6). Defaults que calzan con el
-`docker-compose.yml`: `S3_ENDPOINT=http://localhost:9000`, `MONGO_URI=mongodb://pos:pos@localhost:27017/pos_crm?authSource=admin`, `PORT=3001`.
+`docker-compose.yml`: `S3_ENDPOINT=http://localhost:9000`, `MONGO_URI=mongodb://pos:pos@localhost:27017/pos_crm?authSource=admin`, `PORT=3002`.

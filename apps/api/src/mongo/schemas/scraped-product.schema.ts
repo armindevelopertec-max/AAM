@@ -51,12 +51,6 @@ export class ScrapedProduct {
   @Prop({ type: [Object], default: [] })
   imagenesDescargadas!: ScrapedImage[];
 
-  @Prop({ default: false })
-  importadoAPostgres!: boolean;
-
-  @Prop({ type: String, default: null })
-  postgresProductId!: string | null;
-
   @Prop({ type: [Object], default: [] })
   historialPrecios!: {
     fecha: Date;
@@ -88,4 +82,3 @@ export const ScrapedProductSchema =
   SchemaFactory.createForClass(ScrapedProduct);
 ScrapedProductSchema.index({ fuente: 1, categoriaScrape: 1 });
 ScrapedProductSchema.index({ 'datosCrudos.sku': 1 });
-ScrapedProductSchema.index({ importadoAPostgres: 1, descartado: 1 });

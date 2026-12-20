@@ -2,8 +2,8 @@
 # =====================================================
 #  AAM - Desarrollo local (laptop)
 #  - Contenedores (PostgreSQL, MongoDB, MinIO)
-#  - Backend NestJS  con recarga en caliente  (:3001)
-#  - Frontend Next.js con recarga en caliente (:3000)
+#  - Backend NestJS  con recarga en caliente  (:3002)
+#  - Frontend público Next.js (:3000) + panel interno Next.js (:3002)
 #
 #  NO toca Cloudflared ni pm2: eso es de produccion (./iniciar.sh)
 #
@@ -16,7 +16,8 @@ set -e
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 API_DIR="$ROOT/apps/api"
-WEB_DIR="$ROOT/apps/web"
+PUB_DIR="$ROOT/apps/web-publica"
+ADM_DIR="$ROOT/apps/web-admin"
 LOG_DIR="$ROOT/.logs"
 
 export NVM_DIR="$HOME/.nvm"
@@ -29,7 +30,8 @@ fail()  { echo -e "\e[1;31m[ERROR]\e[0m $1"; exit 1; }
 mkdir -p "$LOG_DIR"
 
 API_PID=""
-WEB_PID=""
+PUB_PID=""
+ADM_PID=""
 
 # --------------------------------------------
 # Ctrl+C -> detener API y web
@@ -38,7 +40,8 @@ cleanup() {
     echo ""
     info "Deteniendo API y web..."
     [ -n "$API_PID" ] && kill "$API_PID" 2>/dev/null || true
-    [ -n "$WEB_PID" ] && kill "$WEB_PID" 2>/dev/null || true
+    [ -n "$PUB_PID" ] && kill "$PUB_PID" 2>/dev/null || true
+    [ -n "$ADM_PID" ] && kill "$ADM_PID" 2>/dev/null || true
     wait 2>/dev/null || true
     ok "Desarrollo detenido (contenedores siguen arriba)"
 }
@@ -96,7 +99,8 @@ fi
 # --------------------------------------------
 [ -f "$API_DIR/.env" ] || fail "No existe apps/api/.env (ver README §2.1)"
 [ -d "$API_DIR/node_modules" ] || fail "Falta node_modules en apps/api  -> cd apps/api && npm install"
-[ -d "$WEB_DIR/node_modules" ]  || fail "Falta node_modules en apps/web  -> cd apps/web && npm install"
+[ -d "$PUB_DIR/node_modules" ]  || fail "Falta node_modules en apps/web-publica  -> cd apps/web-publica && npm install"
+[ -d "$ADM_DIR/node_modules" ]  || fail "Falta node_modules en apps/web-admin  -> cd apps/web-admin && npm install"
 
 # Cliente Prisma (si nunca se generó)
 if [ ! -d "$API_DIR/node_modules/.prisma" ]; then
@@ -107,17 +111,17 @@ fi
 # --------------------------------------------
 # 3) Backend - dev con recarga (log: .logs/api.log)
 # --------------------------------------------
-if curl -sf -o /dev/null http://localhost:3001 2>/dev/null; then
-    info "Ya hay algo corriendo en :3001, se omite el backend"
+if curl -sf -o /dev/null http://localhost:3002 2>/dev/null; then
+    info "Ya hay algo corriendo en :3002, se omite el backend"
 else
     info "Iniciando backend (npm run start:dev)..."
     (cd "$API_DIR" && npm run start:dev > "$LOG_DIR/api.log" 2>&1) &
     API_PID=$!
 
-    info "Esperando backend en :3001 ..."
+    info "Esperando backend en :3002 ..."
     for i in $(seq 1 60); do
-        if curl -sf -o /dev/null http://localhost:3001/catalogo 2>/dev/null; then
-            ok "Backend listo en http://localhost:3001"
+        if curl -sf -o /dev/null http://localhost:3002/public/store 2>/dev/null; then
+            ok "Backend listo en http://localhost:3002"
             break
         fi
         [ "$i" = "60" ] && fail "Backend no respondió. Revisa: tail -f .logs/api.log"
@@ -126,22 +130,43 @@ else
 fi
 
 # --------------------------------------------
-# 4) Frontend - dev con hot reload (log: .logs/web.log)
+# 4) Frontend público - dev con hot reload (log: .logs/web-publica.log)
 # --------------------------------------------
 if curl -sf -o /dev/null http://localhost:3000 2>/dev/null; then
-    info "Ya hay algo corriendo en :3000, se omite el frontend"
+    info "Ya hay algo corriendo en :3000, se omite el frontend público"
 else
-    info "Iniciando frontend (npm run dev)..."
-    (cd "$WEB_DIR" && npm run dev > "$LOG_DIR/web.log" 2>&1) &
-    WEB_PID=$!
+    info "Iniciando frontend público (npm run dev)..."
+    (cd "$PUB_DIR" && npm run dev > "$LOG_DIR/web-publica.log" 2>&1) &
+    PUB_PID=$!
 
-    info "Esperando frontend en :3000 ..."
+    info "Esperando frontend público en :3000 ..."
     for i in $(seq 1 60); do
         if curl -sf -o /dev/null http://localhost:3000 2>/dev/null; then
-            ok "Frontend listo en http://localhost:3000"
+            ok "Frontend público listo en http://localhost:3000"
             break
         fi
-        [ "$i" = "60" ] && fail "Frontend no respondió. Revisa: tail -f .logs/web.log"
+        [ "$i" = "60" ] && fail "Frontend público no respondió. Revisa: tail -f .logs/web-publica.log"
+        sleep 1
+    done
+fi
+
+# --------------------------------------------
+# 5) Panel interno - dev con hot reload (log: .logs/web-admin.log)
+# --------------------------------------------
+if curl -sf -o /dev/null http://localhost:3001 2>/dev/null; then
+    info "Ya hay algo corriendo en :3001, se omite el panel interno"
+else
+    info "Iniciando panel interno (npm run dev)..."
+    (cd "$ADM_DIR" && npm run dev > "$LOG_DIR/web-admin.log" 2>&1) &
+    ADM_PID=$!
+
+    info "Esperando panel interno en :3001 ..."
+    for i in $(seq 1 60); do
+        if curl -sf -o /dev/null http://localhost:3001/login 2>/dev/null; then
+            ok "Panel interno listo en http://localhost:3001"
+            break
+        fi
+        [ "$i" = "60" ] && fail "Panel interno no respondió. Revisa: tail -f .logs/web-admin.log"
         sleep 1
     done
 fi
@@ -150,9 +175,10 @@ echo ""
 echo "==================================================="
 echo "  AAM DEV - modo desarrollo"
 echo "==================================================="
-echo "  Web    : http://localhost:3000"
-echo "  API    : http://localhost:3001"
-echo "  Logs   : tail -f .logs/api.log | .logs/web.log"
+echo "  Pública: http://localhost:3000"
+echo "  Panel  : http://localhost:3001"
+echo "  API    : http://localhost:3002"
+echo "  Logs   : tail -f .logs/api.log .logs/web-publica.log .logs/web-admin.log"
 echo "  Parar  : Ctrl+C (contenedores quedan arriba)"
 echo "==================================================="
 echo ""

@@ -30,20 +30,11 @@ export class DashboardService {
       }),
     ]);
 
+    // Fuente única de productos vendibles: el catálogo de venta (scraping).
+    // Se descartan los de stock desconocido; el resto va tal cual viene.
     const products = sellable.products
       .filter((p) => p.stock != null)
-      .map((p) => ({
-        id: p.id,
-        storeId,
-        name: p.nombre,
-        sku: p.sku,
-        category: p.categoria,
-        costPrice: p.precioRegular ?? 0,
-        regularPrice: p.precioRegular ?? 0,
-        price: p.precioVenta ?? 0,
-        stock: p.stock ?? 0,
-        imageUrl: p.imagenUrl,
-      }));
+      .map((p) => ({ ...p, stock: p.stock as number }));
     const totalProducts = sellable.products.length;
 
     // "Stock bajo" lista los productos con MENOR stock disponible (los más
@@ -60,11 +51,11 @@ export class DashboardService {
     const revenue = sales.reduce((sum, sale) => sum + sale.total, 0);
     const todayRevenue = todaySales.reduce((sum, sale) => sum + sale.total, 0);
     const inventoryValue = products.reduce(
-      (sum, product) => sum + product.costPrice * product.stock,
+      (sum, product) => sum + (product.precioRegular ?? 0) * product.stock,
       0,
     );
     const stockValue = products.reduce(
-      (sum, product) => sum + product.price * product.stock,
+      (sum, product) => sum + (product.precioVenta ?? 0) * product.stock,
       0,
     );
 

@@ -13,7 +13,6 @@ async function main() {
   await prisma.quoteItem.deleteMany();
   await prisma.sale.deleteMany();
   await prisma.quote.deleteMany();
-  await prisma.product.deleteMany();
   await prisma.client.deleteMany();
   await prisma.store.deleteMany();
 
@@ -34,65 +33,6 @@ async function main() {
       passwordHash: await bcrypt.hash('admin123', 10),
       role: 'admin',
     },
-  });
-
-  await prisma.product.createMany({
-    data: [
-      {
-        storeId: store.id,
-        name: 'Laptop 14"',
-        sku: 'ELC-0001',
-        category: 'Electrónica',
-        costPrice: 3500,
-        price: 5000,
-        stock: 8,
-      },
-      {
-        storeId: store.id,
-        name: 'Mouse inalámbrico',
-        sku: 'ELC-0002',
-        category: 'Accesorios',
-        costPrice: 60,
-        price: 100,
-        stock: 3,
-      },
-      {
-        storeId: store.id,
-        name: 'Cable HDMI 2m',
-        sku: 'ACC-0003',
-        category: 'Cables',
-        costPrice: 40,
-        price: 85,
-        stock: 25,
-      },
-      {
-        storeId: store.id,
-        name: 'Taladro 1/2" 600W',
-        sku: 'FER-0004',
-        category: 'Herramientas',
-        costPrice: 750,
-        price: 1250,
-        stock: 6,
-      },
-      {
-        storeId: store.id,
-        name: 'Tornillos 4x40mm (bolsa 100)',
-        sku: 'FER-0005',
-        category: 'Ferretería',
-        costPrice: 25,
-        price: 55,
-        stock: 40,
-      },
-      {
-        storeId: store.id,
-        name: 'Filtro de aire motor',
-        sku: 'REP-0006',
-        category: 'Repuestos',
-        costPrice: 180,
-        price: 320,
-        stock: 12,
-      },
-    ],
   });
 
   await prisma.client.createMany({

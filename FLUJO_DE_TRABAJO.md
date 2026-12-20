@@ -49,8 +49,9 @@ Convención de nombres: `feature/` + guiones bajos describiendo qué hace.
 ### 3.2 Desarrollar
 
 ```bash
-cd apps/api && npm run start:dev      # API en :3001 (recarga en caliente)
-cd apps/web && npm run dev            # Web en :3000
+cd apps/api && npm run start:dev      # API en :3002 (recarga en caliente)
+cd apps/web-publica && npm run dev    # Pública en :3000 (recarga en caliente)
+cd apps/web-admin && npm run dev      # Panel en :3001 (recarga en caliente)
 ```
 
 - Commits pequeños y frecuentes, no uno gigante al final.
@@ -72,7 +73,8 @@ Antes de fusionar, verificar que todo levanta:
 ```bash
 podman-compose up -d           # contenedores healthy
 cd apps/api && npm run build   # detecta errores de TypeScript
-cd apps/web  && npm run build  # compila + typecheck
+cd apps/web-publica && npm run build  # compila + typecheck
+cd apps/web-admin && npm run build    # compila + typecheck
 ```
 
 Probar el flujo real en el navegador (`localhost:3000`).
@@ -103,10 +105,12 @@ Luego en el servidor:
 cd ~/AAM
 git pull
 cd apps/api && npm run build
-cd apps/web && npm run build
+cd apps/web-publica && npm run build
+cd ../web-admin && npm run build
 ./iniciar.sh                     # contenedores + backend + frontend + túnel
-curl -I https://segtecam.space              # -> 200
-curl -I https://segtecam.space/api/catalogo # -> 200
+curl -I https://www.segtecam.space              # -> 200
+curl -I https://www.segtecam.space/api/public/store # -> 200
+curl -I https://aam.segtecam.space/login         # -> 200
 ```
 
 ---

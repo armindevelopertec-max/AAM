@@ -17,12 +17,11 @@ import {
 } from '../mongo/schemas/scraping-run.schema';
 import { FilesService } from '../files/files.service';
 import { optimizeImage } from '../files/image-optimizer';
-import { ImportToPostgresDto } from './dto/import-to-postgres.dto';
 import { PatchPublicoDto } from './dto/patch-publico.dto';
 import { PatchPrecioDto } from './dto/patch-precio.dto';
 import { PatchProductoDto } from './dto/patch-product.dto';
 import { CreateManualProductDto } from './dto/create-manual-product.dto';
-import { PrismaService } from '../prisma/prisma.service';
+import { nombrePresentable } from '../common/product-name';
 
 @Injectable()
 export class ScrapingService {
@@ -34,7 +33,6 @@ export class ScrapingService {
     @InjectModel(ScrapingRun.name)
     private readonly scrapingRunModel: Model<ScrapingRunDocument>,
     private readonly files: FilesService,
-    private readonly prisma: PrismaService,
   ) {}
 
   async saveScrapedProducts(input: {
@@ -90,7 +88,19 @@ export class ScrapingService {
           // si el usuario editó el nombre, se conserva al re-scrapear
           nombre: existing.datosCrudos.nombreEditado
             ? existing.datosCrudos.nombre
-            : prod.nombre,
+            : nombrePresentable({
+                nombre: nombrePresentable({
+              nombre: prod.nombre,
+              sku: prod.sku,
+              marca: prod.marca,
+              categoriaScrape: input.categoria,
+              descripcionCorta: prod.descripcion_corta,
+            }),
+                sku: prod.sku,
+                marca: prod.marca,
+                categoriaScrape: input.categoria,
+                descripcionCorta: prod.descripcion_corta,
+              }),
           nombreEditado: existing.datosCrudos.nombreEditado ?? false,
           sku: prod.sku,
           precioRegular: prod.precio_regular,
@@ -128,7 +138,13 @@ export class ScrapingService {
           urlOriginal: prod.url ?? '',
           datosCrudos: {
             idExterno: prod.id,
-            nombre: prod.nombre,
+            nombre: nombrePresentable({
+              nombre: prod.nombre,
+              sku: prod.sku,
+              marca: prod.marca,
+              categoriaScrape: input.categoria,
+              descripcionCorta: prod.descripcion_corta,
+            }),
             sku: prod.sku,
             precioRegular: prod.precio_regular,
             precioOferta: prod.precio_oferta,
@@ -198,7 +214,6 @@ export class ScrapingService {
   async findAll(query: {
     fuente?: string;
     categoria?: string;
-    importado?: string;
     descartado?: string;
     conStock?: string;
     buscar?: string;
@@ -213,8 +228,6 @@ export class ScrapingService {
 
     if (query.fuente) filter.fuente = query.fuente;
     if (query.categoria) filter.categoriaScrape = query.categoria;
-    if (query.importado === 'true') filter.importadoAPostgres = true;
-    if (query.importado === 'false') filter.importadoAPostgres = false;
     if (query.descartado === 'true') filter.descartado = true;
     if (query.descartado === 'false') filter.descartado = false;
 
@@ -315,54 +328,6 @@ export class ScrapingService {
     if (!product)
       throw new NotFoundException(`Producto scrapeado ${id} no encontrado`);
     return product;
-  }
-
-  async importToPostgres(
-    id: string,
-    dto: ImportToPostgresDto,
-    storeId: string,
-  ) {
-    const product = await this.scrapedProductModel.findById(id);
-    if (!product)
-      throw new NotFoundException(`Producto scrapeado ${id} no encontrado`);
-    if (product.importadoAPostgres)
-      throw new BadRequestException('Ya fue importado');
-
-    const created = await this.prisma.product.create({
-      data: {
-        storeId,
-        name: dto.name ?? product.datosCrudos.nombre,
-        sku:
-          dto.sku ??
-          product.datosCrudos.sku ??
-          `SCRAP-${product.datosCrudos.idExterno}`,
-        category: dto.category ?? product.categoriaScrape ?? 'General',
-        costPrice: dto.costPrice ?? product.datosCrudos.precioRegular ?? 0,
-        regularPrice:
-          dto.regularPrice ??
-          product.datosCrudos.precioRegular ??
-          product.datosCrudos.precioOferta ??
-          0,
-        price:
-          dto.price ??
-          product.datosCrudos.precioOferta ??
-          product.datosCrudos.precioRegular ??
-          0,
-        precioProveedor:
-          dto.precioProveedor ??
-          ((product.datosCrudos.precioProveedor ?? 0) > 0
-            ? product.datosCrudos.precioProveedor
-            : product.datosCrudos.precioRegular ?? 0),
-        stock: dto.stock ?? product.datosCrudos.stockCantidad ?? 0,
-        imageKey: product.imagenesDescargadas[0]?.key ?? null,
-      },
-    });
-
-    product.importadoAPostgres = true;
-    product.postgresProductId = created.id;
-    await product.save();
-
-    return { postgresProduct: created, scrapedProduct: product };
   }
 
   async markDiscarded(id: string, descartado: boolean) {
@@ -577,9 +542,8 @@ export class ScrapingService {
   }
 
   async getStats() {
-    const [total, importados, descartados, porFuente] = await Promise.all([
+    const [total, descartados, porFuente] = await Promise.all([
       this.scrapedProductModel.countDocuments(),
-      this.scrapedProductModel.countDocuments({ importadoAPostgres: true }),
       this.scrapedProductModel.countDocuments({ descartado: true }),
       this.scrapedProductModel.aggregate([
         { $group: { _id: '$fuente', count: { $sum: 1 } } },
@@ -588,9 +552,8 @@ export class ScrapingService {
 
     return {
       total,
-      importados,
       descartados,
-      pendientes: total - importados - descartados,
+      pendientes: total - descartados,
       porFuente,
     };
   }
