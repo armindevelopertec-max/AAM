@@ -81,7 +81,7 @@ export default function CompanyInfo() {
                   href={`https://wa.me/${store.whatsapp}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center gap-2 rounded-lg bg-[#25D366] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1eb855]"
+                  className="mt-2 inline-flex items-center gap-2 rounded-lg bg-gold-500 px-4 py-2 text-sm font-semibold text-neutral-950 transition hover:bg-gold-400 dark:bg-gold-400 dark:text-neutral-950 dark:hover:bg-gold-300"
                 >
                   Escribir por WhatsApp
                 </a>
