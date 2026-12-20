@@ -77,14 +77,14 @@ export default function KitsDestacados() {
                     alt={kit.name}
                     fill
                     sizes="(max-width: 640px) 260px, 300px"
-                    className="object-cover saturate-[0.8] sepia-[0.18] contrast-[1.05] transition duration-500 group-hover:scale-105"
+                    className="object-cover saturate-[0.8] sepia-[0.18] contrast-[1.05] brightness-105 transition duration-500 group-hover:scale-105"
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
                     <LogoIcon className="h-20 w-20 text-gold-500 opacity-30" />
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/85 via-neutral-950/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/75 via-neutral-950/10 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-4">
                   <h3 className="line-clamp-2 text-sm font-bold text-white">
                     {kit.name}

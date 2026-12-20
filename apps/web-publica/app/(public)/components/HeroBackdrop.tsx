@@ -47,7 +47,7 @@ export default function HeroBackdrop() {
             fill
             priority={i === 0}
             sizes="100vw"
-            className="object-cover saturate-[0.8] sepia-[0.18] contrast-[1.05]"
+            className="object-cover saturate-[0.8] sepia-[0.18] contrast-[1.05] brightness-105"
           />
         </div>
       ))}
@@ -56,8 +56,8 @@ export default function HeroBackdrop() {
       <div className="absolute inset-0 bg-gold-400/15 mix-blend-overlay" />
 
       {/* Degradado claro/oscuro: la foto se apaga a la izquierda, donde va el texto */}
-      <div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/20 dark:via-background/85 dark:to-background/50" />
-      <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent dark:from-background/60" />
+      <div className="absolute inset-0 bg-gradient-to-r from-background via-background/70 to-background/5 dark:via-background/70 dark:to-background/35" />
+      <div className="absolute inset-0 bg-gradient-to-t from-background/55 via-transparent to-transparent dark:from-background/45" />
     </div>
   );
 }
