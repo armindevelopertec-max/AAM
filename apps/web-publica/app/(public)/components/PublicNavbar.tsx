@@ -68,7 +68,7 @@ export default function PublicNavbar() {
                 key={link.href}
                 href={link.href}
                 aria-current={activo ? "page" : undefined}
-                className={`group relative rounded-lg px-3 py-2 text-sm font-medium transition ${
+                className={`group relative rounded-lg px-3 py-2 text-base font-medium transition ${
                   activo
                     ? "text-gold-700 dark:text-gold-400"
                     : "text-neutral-600 hover:bg-gold-50 hover:text-gold-800 dark:text-neutral-400 dark:hover:bg-gold-950/50 dark:hover:text-gold-300"
@@ -92,7 +92,7 @@ export default function PublicNavbar() {
           {count > 0 && (
             <button
               onClick={() => setCartOpen(true)}
-              className="flex items-center gap-2 rounded-lg bg-gold-500 px-3.5 py-2 text-sm font-semibold text-neutral-950 shadow-sm transition hover:bg-gold-400 dark:bg-gold-400 dark:hover:bg-gold-300"
+              className="flex items-center gap-2 rounded-lg bg-gold-500 px-3.5 py-2 text-base font-semibold text-neutral-950 shadow-sm transition hover:bg-gold-400 dark:bg-gold-400 dark:hover:bg-gold-300"
             >
               <svg
                 width="16"
@@ -150,7 +150,7 @@ export default function PublicNavbar() {
                   href={link.href}
                   onClick={close}
                   aria-current={activo ? "page" : undefined}
-                  className={`rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                  className={`rounded-lg px-3 py-2.5 text-base font-medium transition ${
                     activo
                       ? "bg-gold-50 text-gold-800 dark:bg-gold-950/60 dark:text-gold-300"
                       : "text-neutral-700 hover:bg-gold-50 hover:text-gold-800 dark:text-neutral-300 dark:hover:bg-gold-950/50 dark:hover:text-gold-300"
@@ -166,7 +166,7 @@ export default function PublicNavbar() {
                   close();
                   setCartOpen(true);
                 }}
-                className="mt-2 flex w-fit items-center gap-2 rounded-lg bg-gold-500 px-3.5 py-2 text-sm font-semibold text-neutral-950 dark:bg-gold-400"
+                className="mt-2 flex w-fit items-center gap-2 rounded-lg bg-gold-500 px-3.5 py-2 text-base font-semibold text-neutral-950 dark:bg-gold-400"
               >
                 Tu lista ({count})
               </button>
