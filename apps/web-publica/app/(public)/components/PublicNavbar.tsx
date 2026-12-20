@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useQuoteCart } from "./QuoteCartProvider";
 
 const LINKS = [
+  { href: "/", label: "Inicio" },
   { href: "/necesidades", label: "Qué necesitas" },
   { href: "/kits", label: "Kits" },
   { href: "/catalogo", label: "Catálogo" },
