@@ -38,7 +38,7 @@ function PublicFooter() {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <p className="text-lg font-bold">SEGTECAM</p>
-          <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+          <p className="mt-2 text-sm text-muted">
             {store?.subtitle ??
               "Sistemas de videovigilancia, alarmas y control de acceso."}
           </p>
@@ -46,7 +46,7 @@ function PublicFooter() {
 
         <div>
           <p className="text-sm font-semibold">Navegación</p>
-          <ul className="mt-3 space-y-2 text-sm text-neutral-600 dark:text-neutral-400">
+          <ul className="mt-3 space-y-2 text-sm text-muted">
             <li>
               <Link href="/necesidades" className="transition hover:text-neutral-900 dark:hover:text-white">
                 Qué necesitas
@@ -72,7 +72,7 @@ function PublicFooter() {
 
         <div>
           <p className="text-sm font-semibold">Contacto</p>
-          <ul className="mt-3 space-y-2 text-sm text-neutral-600 dark:text-neutral-400">
+          <ul className="mt-3 space-y-2 text-sm text-muted">
             {whatsappUrl && (
               <li>
                 <a
@@ -105,7 +105,7 @@ function PublicFooter() {
 
         <div>
           <p className="text-sm font-semibold">Horario</p>
-          <ul className="mt-3 space-y-1 text-sm text-neutral-600 dark:text-neutral-400">
+          <ul className="mt-3 space-y-1 text-sm text-muted">
             <li>Lunes a viernes: 08:00 - 18:00</li>
             <li>Sábados: 09:00 - 13:00</li>
             <li>Domingos: cerrado</li>

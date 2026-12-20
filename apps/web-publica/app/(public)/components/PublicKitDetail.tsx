@@ -64,11 +64,11 @@ export default function PublicKitDetail({ kit, itemImages }: PublicKitDetailProp
         <div className="space-y-4">
           <h1 className="text-3xl font-bold">{kit.name}</h1>
           {kit.description && (
-            <p className="text-neutral-600 dark:text-neutral-400 leading-relaxed">
+            <p className="text-muted leading-relaxed">
               {kit.description}
             </p>
           )}
-          <div className="flex items-center gap-4 pt-4 border-t border-neutral-200 dark:border-neutral-800">
+          <div className="flex items-center gap-4 pt-4 border-t border-line">
             <span className="text-lg font-bold text-gold-700 dark:text-gold-400">
               {formatMoney(
                 kit.priceOverride != null && kit.priceOverride > 0 ? kit.priceOverride : kit.subtotal,
@@ -81,7 +81,7 @@ export default function PublicKitDetail({ kit, itemImages }: PublicKitDetailProp
               </span>
             )}
           </div>
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="text-sm text-muted">
             {kit.items.length} {kit.items.length === 1 ? "producto" : "productos"} incluidos
           </p>
         </div>
@@ -120,9 +120,9 @@ export default function PublicKitDetail({ kit, itemImages }: PublicKitDetailProp
                 </div>
                 <div className="flex flex-1 flex-col gap-1.5 p-4">
                   <h3 className="text-base font-semibold leading-tight line-clamp-2">{displayName}</h3>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400 font-mono">{displaySku}</p>
+                  <p className="text-xs text-muted font-mono">{displaySku}</p>
                   <div className="mt-auto flex items-center justify-between pt-2">
-                    <span className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                    <span className="text-sm font-medium text-muted">
                       Cantidad: {quantity} {unidad === "metro" ? "m" : unidad + (quantity > 1 ? "s" : "")}
                     </span>
                   </div>
@@ -137,7 +137,7 @@ export default function PublicKitDetail({ kit, itemImages }: PublicKitDetailProp
       <div className="mt-12 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
         <button
           onClick={agregar}
-          className="inline-flex items-center justify-center gap-2 rounded-md bg-gold-600 px-6 py-3 font-semibold text-white transition hover:bg-gold-700"
+          className="inline-flex items-center justify-center gap-2 rounded-md bg-gold-500 px-6 py-3 font-semibold text-neutral-950 transition hover:bg-gold-400 dark:bg-gold-400 dark:hover:bg-gold-300"
         >
           Agregar a mi consulta
         </button>

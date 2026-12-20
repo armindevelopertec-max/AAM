@@ -58,12 +58,12 @@ export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?
   };
 
   return (
-    <section id="catalogo" className={conEncabezado ? "border-t border-neutral-200 dark:border-neutral-800" : ""}>
+    <section id="catalogo" className={conEncabezado ? "border-t border-line" : ""}>
       <div className="mx-auto max-w-6xl px-4 py-16">
         {conEncabezado && (
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold">Catálogo <span className="marca-texto-azul">técnico</span></h2>
-            <p className="mt-3 text-neutral-600 dark:text-neutral-400">
+            <h2 className="text-3xl font-bold">Catálogo <span className="text-accent">técnico</span></h2>
+            <p className="mt-3 text-muted">
               Equipos que puedes sumar a tu consulta. Sin precios: arma tu lista
               y te cotizamos según tu proyecto.
             </p>
@@ -109,7 +109,7 @@ export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?
           </div>
         ) : items.length === 0 ? (
           <div className="mt-10 rounded-2xl border border-dashed border-neutral-300 py-16 text-center dark:border-neutral-700">
-            <p className="text-sm text-neutral-500 dark:text-neutral-400">
+            <p className="text-sm text-muted">
               Todavía no publicamos equipos en esta categoría.
             </p>
           </div>
@@ -138,7 +138,8 @@ export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?
                       </div>
                     )}
                     {item.recomendado && (
-                      <span className="marca-fondo-rojo marca-texto-rojo absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide">
+                      <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">
+                        <span className="h-1 w-1 rounded-full bg-gold-500" />
                         Recomendado
                       </span>
                     )}
@@ -149,7 +150,7 @@ export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?
 
                     {item.marca && (
                       <span
-                        className={`w-fit text-[10px] font-bold uppercase tracking-wide ${marcaColorClass(item.marca) ?? "text-neutral-500 dark:text-neutral-400"}`}
+                        className={`w-fit text-[10px] font-bold uppercase tracking-wide ${marcaColorClass(item.marca) ?? "text-muted"}`}
                       >
                         {item.marca}
                       </span>
@@ -160,9 +161,9 @@ export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?
                         {item.beneficios.map((b) => (
                           <li
                             key={b}
-                            className="flex items-start gap-1.5 text-xs text-neutral-600 dark:text-neutral-400"
+                            className="flex items-start gap-1.5 text-xs text-muted"
                           >
-                            <span className="marca-texto-azul mt-0.5">
+                            <span className="text-accent mt-0.5">
                               ✓
                             </span>
                             {b}
@@ -170,7 +171,7 @@ export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?
                         ))}
                       </ul>
                     ) : (
-                      <p className="line-clamp-2 text-xs text-neutral-500 dark:text-neutral-400">
+                      <p className="line-clamp-2 text-xs text-muted">
                         {item.descripcion ?? "Especificación disponible al consultar."}
                       </p>
                     )}
@@ -192,7 +193,7 @@ export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?
 
                     <button
                       onClick={() => agregar(item)}
-                      className="mt-auto rounded-lg border border-gold-600 px-4 py-2 text-sm font-semibold text-gold-700 transition hover:bg-gold-600 hover:text-white dark:text-gold-400 dark:hover:bg-gold-400 dark:hover:text-neutral-950"
+                      className="mt-auto rounded-lg border border-gold-600 px-4 py-2 text-sm font-semibold text-gold-700 transition hover:bg-gold-500 hover:text-neutral-950 dark:border-gold-400 dark:text-gold-400 dark:hover:bg-gold-400 dark:hover:text-neutral-950"
                     >
                       Añadir a consulta
                     </button>
@@ -221,8 +222,8 @@ function Filtro({
       onClick={onClick}
       className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
         activo
-          ? "border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900"
-          : "border-neutral-300 text-neutral-700 hover:border-neutral-400 dark:border-neutral-700 dark:text-neutral-300"
+          ? "border-gold-500 bg-gold-50 text-gold-700 dark:border-gold-400 dark:bg-gold-950/40 dark:text-gold-300"
+          : "border-line text-muted hover:border-muted"
       }`}
     >
       {label}

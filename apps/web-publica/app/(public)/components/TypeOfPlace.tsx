@@ -82,8 +82,8 @@ export default function TypeOfPlace({
   return (
     <section id="tipo-de-lugar" className="mx-auto max-w-6xl px-4 py-16">
       <div className="mx-auto max-w-2xl text-center">
-        <h2 className="text-3xl font-bold">¿Qué quieres <span className="marca-texto-rojo">proteger</span>?</h2>
-        <p className="mt-3 text-neutral-600 dark:text-neutral-400">
+        <h2 className="text-3xl font-bold">¿Qué quieres <span className="text-accent">proteger</span>?</h2>
+        <p className="mt-3 text-muted">
           No hace falta que sepas de cámaras. Elegí el tipo de lugar y te
           mostramos los kits y equipos indicados para ese caso.
         </p>
@@ -98,15 +98,15 @@ export default function TypeOfPlace({
               onClick={() => elegir(esc.key)}
               className={`group flex flex-col rounded-2xl border p-6 text-left transition ${
                 activo
-                  ? "border-gold-600 bg-gold-50/60 shadow-lg dark:border-gold-500 dark:bg-gold-950/40"
-                  : "border-neutral-200 bg-white hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700"
+                  ? "border-gold-500 bg-gold-50/60 shadow-lg dark:border-gold-400 dark:bg-gold-950/40"
+                  : "border-line bg-surface hover:-translate-y-0.5 hover:border-muted hover:shadow-md"
               }`}
             >
               <span
                 className={`flex h-11 w-11 items-center justify-center rounded-xl ${
                   activo
-                    ? "bg-gold-600 text-white"
-                    : "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
+                    ? "bg-gold-500 text-neutral-950 dark:bg-gold-400"
+                    : "bg-background text-muted"
                 }`}
               >
                 <svg
@@ -124,7 +124,7 @@ export default function TypeOfPlace({
               </span>
 
               <h3 className="mt-4 text-lg font-bold">{esc.titulo}</h3>
-              <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+              <p className="mt-2 text-sm text-muted">
                 {esc.texto}
               </p>
 
@@ -132,9 +132,9 @@ export default function TypeOfPlace({
                 {esc.bullets.map((b) => (
                   <li
                     key={b}
-                    className="flex items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300"
+                    className="flex items-start gap-2 text-sm text-muted"
                   >
-                    <span className="marca-texto-azul mt-0.5">
+                    <span className="text-accent mt-0.5">
                       ✓
                     </span>
                     {b}

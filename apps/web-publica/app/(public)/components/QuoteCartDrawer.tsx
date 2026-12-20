@@ -123,14 +123,14 @@ export default function QuoteCartDrawer() {
               </p>
               <button
                 onClick={cerrar}
-                className="mt-4 rounded-md bg-gold-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-gold-700"
+                className="mt-4 rounded-md bg-gold-500 px-4 py-2 text-sm font-semibold text-neutral-950 transition hover:bg-gold-400 dark:bg-gold-400 dark:hover:bg-gold-300"
               >
                 Entendido
               </button>
             </div>
           ) : (
             <>
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
                 Equipos seleccionados
               </h3>
 
@@ -152,7 +152,7 @@ export default function QuoteCartDrawer() {
                           <p className="truncate text-sm font-semibold">
                             {item.nombre}
                           </p>
-                          <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                          <p className="text-xs text-muted">
                             {item.tipo === "kit" ? "Kit listo para instalar" : "Equipo"}
                             {item.sku ? ` · ${item.sku}` : ""}
                           </p>
@@ -193,7 +193,7 @@ export default function QuoteCartDrawer() {
               )}
 
               <form onSubmit={enviar} className="mt-6 space-y-4">
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
                   3 preguntas rápidas
                 </h3>
 
@@ -208,7 +208,7 @@ export default function QuoteCartDrawer() {
                     id="tipoLugar"
                     value={tipoLugar}
                     onChange={(e) => setTipoLugar(e.target.value)}
-                    className="mt-1 block w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                    className="mt-1 block w-full rounded-md border border-line bg-background px-3 py-2 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500 dark:bg-surface"
                   >
                     {TIPOS_LUGAR.map((t) => (
                       <option key={t.value} value={t.value}>
@@ -254,11 +254,11 @@ export default function QuoteCartDrawer() {
                     onChange={(e) => setZona(e.target.value)}
                     required
                     placeholder="Ej. Santa Cruz – Zona Sur"
-                    className="mt-1 block w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                    className="mt-1 block w-full rounded-md border border-line bg-background px-3 py-2 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500 dark:bg-surface"
                   />
                 </div>
 
-                <h3 className="pt-2 text-sm font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+                <h3 className="pt-2 text-sm font-semibold uppercase tracking-wide text-muted">
                   Tus datos
                 </h3>
 
@@ -272,7 +272,7 @@ export default function QuoteCartDrawer() {
                     value={nombre}
                     onChange={(e) => setNombre(e.target.value)}
                     required
-                    className="mt-1 block w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                    className="mt-1 block w-full rounded-md border border-line bg-background px-3 py-2 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500 dark:bg-surface"
                   />
                 </div>
 
@@ -287,7 +287,7 @@ export default function QuoteCartDrawer() {
                     onChange={(e) => setTelefono(e.target.value)}
                     required
                     placeholder="Ej. 70123456"
-                    className="mt-1 block w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                    className="mt-1 block w-full rounded-md border border-line bg-background px-3 py-2 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500 dark:bg-surface"
                   />
                 </div>
 
@@ -300,7 +300,7 @@ export default function QuoteCartDrawer() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="mt-1 block w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                    className="mt-1 block w-full rounded-md border border-line bg-background px-3 py-2 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500 dark:bg-surface"
                   />
                 </div>
 
@@ -314,7 +314,7 @@ export default function QuoteCartDrawer() {
                     onChange={(e) => setMensaje(e.target.value)}
                     rows={3}
                     placeholder="Ej. Necesito cobertura del garaje y la puerta trasera."
-                    className="mt-1 block w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                    className="mt-1 block w-full rounded-md border border-line bg-background px-3 py-2 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500 dark:bg-surface"
                   />
                 </div>
 
@@ -327,12 +327,12 @@ export default function QuoteCartDrawer() {
                 <button
                   type="submit"
                   disabled={status === "sending" || items.length === 0}
-                  className="w-full rounded-md bg-gold-600 px-4 py-3 font-semibold text-white transition hover:bg-gold-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full rounded-md bg-gold-500 px-4 py-3 font-semibold text-neutral-950 transition hover:bg-gold-400 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-gold-400 dark:hover:bg-gold-300"
                 >
                   {status === "sending" ? "Enviando…" : "Solicitar cotización formal"}
                 </button>
 
-                <p className="text-center text-xs text-neutral-500 dark:text-neutral-400">
+                <p className="text-center text-xs text-muted">
                   Sin costo ni compromiso. Te respondemos por WhatsApp.
                 </p>
               </form>

@@ -49,8 +49,8 @@ export default function PublicHomePage() {
 
       <section className="mx-auto max-w-6xl px-4 py-16">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-bold">Empieza por <span className="marca-texto-rojo">donde quieras</span></h2>
-          <p className="mt-3 text-neutral-600 dark:text-neutral-400">
+          <h2 className="text-3xl font-bold">Empieza por <span className="text-accent">donde quieras</span></h2>
+          <p className="mt-3 text-muted">
             Cada sección tiene su propia página, con el mismo menú y la misma
             lista de cotización siempre a mano.
           </p>
@@ -61,13 +61,13 @@ export default function PublicHomePage() {
             <a
               key={s.href}
               href={s.href}
-              className="group flex flex-col rounded-2xl border border-neutral-200 bg-white p-6 transition hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700"
+              className="group flex flex-col rounded-2xl border border-line bg-surface p-6 transition hover:-translate-y-0.5 hover:border-muted hover:shadow-md"
             >
               <h3 className="text-lg font-bold">{s.titulo}</h3>
-              <p className="mt-2 flex-1 text-sm text-neutral-600 dark:text-neutral-400">
+              <p className="mt-2 flex-1 text-sm text-muted">
                 {s.texto}
               </p>
-              <span className="marca-texto-azul mt-5 text-sm font-semibold">
+              <span className="text-accent mt-5 text-sm font-semibold">
                 {s.cta} →
               </span>
             </a>

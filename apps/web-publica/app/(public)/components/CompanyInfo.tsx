@@ -34,12 +34,12 @@ export default function CompanyInfo() {
     <section id="contacto" className="mx-auto max-w-5xl px-4 py-16">
       <div className="grid gap-12 lg:grid-cols-2">
         <div>
-          <h2 className="text-3xl font-bold">Quiénes <span className="marca-texto-azul">somos</span></h2>
-          <p className="mt-4 text-neutral-600 dark:text-neutral-400 leading-relaxed">
+          <h2 className="text-3xl font-bold">Quiénes <span className="text-accent">somos</span></h2>
+          <p className="mt-4 text-muted leading-relaxed">
             {store?.description ?? "SEGTECAM es una empresa boliviana especializada en la distribución e instalación de sistemas de seguridad electrónica, CCTV, control de acceso y soluciones de networking. Con años de experiencia en el mercado, ofrecemos productos de calidad y servicio técnico especializado para proyectos residenciales, comerciales e industriales."}
           </p>
           {store?.subtitle && (
-            <p className="mt-4 text-lg font-medium text-neutral-700 dark:text-neutral-300">
+            <p className="mt-4 text-lg font-medium text-muted">
               {store.subtitle}
             </p>
           )}
@@ -47,7 +47,7 @@ export default function CompanyInfo() {
         <div className="space-y-6">
           <div className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900">
             <h3 className="text-lg font-semibold">Información de Contacto</h3>
-            <div className="mt-4 space-y-3 text-neutral-600 dark:text-neutral-400">
+            <div className="mt-4 space-y-3 text-muted">
               {store?.phone && (
                 <div className="flex items-center gap-3">
                   <span className="text-xl">📞</span>
@@ -91,7 +91,7 @@ export default function CompanyInfo() {
 
           <div className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900">
             <h3 className="text-lg font-semibold">Horarios de Atención</h3>
-            <div className="mt-4 space-y-2 text-neutral-600 dark:text-neutral-400">
+            <div className="mt-4 space-y-2 text-muted">
               <div className="flex justify-between">
                 <span>Lunes - Viernes</span>
                 <span className="font-medium">08:00 - 18:00</span>
@@ -109,7 +109,7 @@ export default function CompanyInfo() {
 
           <div className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900">
             <h3 className="text-lg font-semibold">Servicios Principales</h3>
-            <ul className="mt-4 space-y-2 text-neutral-600 dark:text-neutral-400">
+            <ul className="mt-4 space-y-2 text-muted">
               <li className="flex items-center gap-2">✓ Venta e instalación de sistemas CCTV</li>
               <li className="flex items-center gap-2">✓ Control de acceso y asistencia</li>
               <li className="flex items-center gap-2">✓ Networking y cableado estructurado</li>

@@ -49,7 +49,7 @@ export default function ContactForm({ conEncabezado = true }: { conEncabezado?: 
         {conEncabezado && (
           <div className="text-center mb-8">
             <h2 className="text-3xl font-bold">Contáctanos</h2>
-            <p className="mt-2 text-neutral-600 dark:text-neutral-400">
+            <p className="mt-2 text-muted">
               ¿Interesado en un kit? ¿Necesitas instalación? Escríbenos y te responderemos a la brevedad.
             </p>
           </div>
@@ -70,7 +70,7 @@ export default function ContactForm({ conEncabezado = true }: { conEncabezado?: 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+              <label htmlFor="name" className="block text-sm font-medium text-muted">
                 Nombre *
               </label>
               <input
@@ -81,11 +81,11 @@ export default function ContactForm({ conEncabezado = true }: { conEncabezado?: 
                 onChange={handleChange}
                 required
                 disabled={status === "submitting"}
-                className="mt-1 block w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                className="mt-1 block w-full rounded-md border border-line bg-background px-3 py-2 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500 dark:bg-surface"
               />
             </div>
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+              <label htmlFor="email" className="block text-sm font-medium text-muted">
                 Email *
               </label>
               <input
@@ -96,13 +96,13 @@ export default function ContactForm({ conEncabezado = true }: { conEncabezado?: 
                 onChange={handleChange}
                 required
                 disabled={status === "submitting"}
-                className="mt-1 block w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                className="mt-1 block w-full rounded-md border border-line bg-background px-3 py-2 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500 dark:bg-surface"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="phone" className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+            <label htmlFor="phone" className="block text-sm font-medium text-muted">
               Teléfono
             </label>
             <input
@@ -112,12 +112,12 @@ export default function ContactForm({ conEncabezado = true }: { conEncabezado?: 
               value={formData.phone}
               onChange={handleChange}
               disabled={status === "submitting"}
-              className="mt-1 block w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+              className="mt-1 block w-full rounded-md border border-line bg-background px-3 py-2 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500 dark:bg-surface"
             />
           </div>
 
           <div>
-            <label htmlFor="type" className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+            <label htmlFor="type" className="block text-sm font-medium text-muted">
               Tipo de Consulta *
             </label>
             <select
@@ -127,7 +127,7 @@ export default function ContactForm({ conEncabezado = true }: { conEncabezado?: 
               onChange={handleChange}
               required
               disabled={status === "submitting"}
-              className="mt-1 block w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+              className="mt-1 block w-full rounded-md border border-line bg-background px-3 py-2 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500 dark:bg-surface"
             >
               {typeOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -138,7 +138,7 @@ export default function ContactForm({ conEncabezado = true }: { conEncabezado?: 
           </div>
 
           <div>
-            <label htmlFor="message" className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+            <label htmlFor="message" className="block text-sm font-medium text-muted">
               Mensaje *
             </label>
             <textarea
@@ -149,7 +149,7 @@ export default function ContactForm({ conEncabezado = true }: { conEncabezado?: 
               required
               rows={4}
               disabled={status === "submitting"}
-              className="mt-1 block w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+              className="mt-1 block w-full rounded-md border border-line bg-background px-3 py-2 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500 dark:bg-surface"
               placeholder="Cuéntanos qué necesitas: kit de interés, tipo de instalación, ubicación, etc."
             />
           </div>
@@ -157,7 +157,7 @@ export default function ContactForm({ conEncabezado = true }: { conEncabezado?: 
           <button
             type="submit"
             disabled={status === "submitting"}
-            className="w-full rounded-md bg-neutral-900 px-4 py-3 text-white font-medium transition hover:bg-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+            className="w-full rounded-md bg-gold-500 px-4 py-3 font-medium text-neutral-950 transition hover:bg-gold-400 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-gold-400 dark:hover:bg-gold-300"
           >
             {status === "submitting" ? (
               <span className="flex items-center justify-center gap-2">
@@ -172,7 +172,7 @@ export default function ContactForm({ conEncabezado = true }: { conEncabezado?: 
             )}
           </button>
 
-          <p className="text-center text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="text-center text-xs text-muted">
             * Los precios de instalación son externos y se cotizan según el proyecto.
           </p>
         </form>

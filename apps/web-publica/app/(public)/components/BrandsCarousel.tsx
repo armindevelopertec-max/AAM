@@ -13,7 +13,7 @@ export default function BrandsCarousel() {
   return (
     <section className="border-t border-neutral-200 bg-white py-12 dark:border-neutral-800 dark:bg-neutral-900">
       <div className="mx-auto max-w-6xl px-4">
-        <h2 className="text-center text-sm font-semibold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">
+        <h2 className="text-center text-sm font-semibold uppercase tracking-widest text-muted">
           Marcas que distribuimos e instalamos
         </h2>
 

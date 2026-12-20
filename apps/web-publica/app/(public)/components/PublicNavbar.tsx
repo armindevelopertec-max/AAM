@@ -92,7 +92,7 @@ export default function PublicNavbar() {
           {count > 0 && (
             <button
               onClick={() => setCartOpen(true)}
-              className="flex items-center gap-2 rounded-lg bg-gold-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-gold-700"
+              className="flex items-center gap-2 rounded-lg bg-gold-500 px-3.5 py-2 text-sm font-semibold text-neutral-950 shadow-sm transition hover:bg-gold-400 dark:bg-gold-400 dark:hover:bg-gold-300"
             >
               <svg
                 width="16"
@@ -166,7 +166,7 @@ export default function PublicNavbar() {
                   close();
                   setCartOpen(true);
                 }}
-                className="mt-2 flex w-fit items-center gap-2 rounded-lg bg-gold-600 px-3.5 py-2 text-sm font-semibold text-white"
+                className="mt-2 flex w-fit items-center gap-2 rounded-lg bg-gold-500 px-3.5 py-2 text-sm font-semibold text-neutral-950 dark:bg-gold-400"
               >
                 Tu lista ({count})
               </button>

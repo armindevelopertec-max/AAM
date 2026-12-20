@@ -85,7 +85,7 @@ export default function PublicKits() {
   if (kits.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-neutral-300 py-16 text-center dark:border-neutral-700">
-        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+        <p className="text-sm text-muted">
           No hay kits disponibles en este momento.
         </p>
       </div>
@@ -95,7 +95,7 @@ export default function PublicKits() {
   if (visibles.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-neutral-300 py-16 text-center dark:border-neutral-700">
-        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+        <p className="text-sm text-muted">
           No hay kits cargados para este tipo de lugar. Puedes armar tu consulta
           con los equipos sueltos del catálogo técnico.
         </p>
@@ -140,19 +140,19 @@ export default function PublicKits() {
               <div className="flex items-start justify-between gap-2">
                 <h3 className="text-base font-bold leading-tight">{kit.name}</h3>
                 {hasFixedPrice && (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-900 dark:text-amber-300">
+                  <span className="rounded-full border border-gold-500/40 bg-gold-50 px-2 py-0.5 text-[10px] font-bold text-gold-700 dark:border-gold-400/40 dark:bg-gold-950/40 dark:text-gold-300">
                     Precio fijo
                   </span>
                 )}
               </div>
 
               {kit.description && (
-                <p className="line-clamp-3 text-sm text-neutral-600 dark:text-neutral-400">
+                <p className="line-clamp-3 text-sm text-muted">
                   {kit.description}
                 </p>
               )}
 
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="text-xs text-muted">
                 Incluye {unidades} {unidades === 1 ? "equipo" : "equipos"} ·{" "}
                 {kit.items.length}{" "}
                 {kit.items.length === 1 ? "producto" : "productos"}
@@ -172,7 +172,7 @@ export default function PublicKits() {
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <button
                   onClick={() => agregar(kit)}
-                  className="flex-1 rounded-lg bg-gold-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-gold-700"
+                  className="flex-1 rounded-lg bg-gold-500 px-4 py-2 text-sm font-semibold text-neutral-950 transition hover:bg-gold-400 dark:bg-gold-400 dark:hover:bg-gold-300"
                 >
                   Agregar a mi consulta
                 </button>
