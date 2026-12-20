@@ -5,11 +5,7 @@ import PublicNavbar from "./components/PublicNavbar";
 import QuoteCartProvider from "./components/QuoteCartProvider";
 import QuoteCartDock from "./components/QuoteCartDock";
 import QuoteCartDrawer from "./components/QuoteCartDrawer";
-import {
-  StoreContactProvider,
-  WhatsAppButton,
-  useStoreContact,
-} from "./components/StoreContact";
+import { StoreContactProvider, useStoreContact } from "./components/StoreContact";
 import { LogoIcon } from "../components/BrandLogo";
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   // Esta app es solo el sitio publico (www): la sesion y el panel viven en
@@ -22,7 +18,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           <PublicNavbar />
           <main className="flex w-full flex-1 flex-col">{children}</main>
           <PublicFooter />
-          <WhatsAppButton />
           <QuoteCartDock />
           <QuoteCartDrawer />
         </div>
