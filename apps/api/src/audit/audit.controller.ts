@@ -23,8 +23,8 @@ export class AuditController {
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
-    if (user.role !== 'root' && user.role !== 'admin') {
-      throw new ForbiddenException('Solo root y admin pueden ver la auditoría');
+    if (user.role !== 'root') {
+      throw new ForbiddenException('Solo el rol root puede ver la auditoría');
     }
     return this.auditService.findAll(user.storeId, {
       actorId,

@@ -98,6 +98,7 @@ export default function SeguimientoManager({
 }) {
   const [tab, setTab] = useState<"cotizaciones" | "ventas">("cotizaciones");
   const [expandedSaleId, setExpandedSaleId] = useState<string | null>(null);
+  const [expandedQuoteId, setExpandedQuoteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const { loadLinesToCart } = useCartStore();
@@ -462,12 +463,32 @@ export default function SeguimientoManager({
                       </div>
                     </div>
 
-                    {/* Artículos */}
-                    <div>
-                      <p className="mb-2 text-xs font-bold uppercase tracking-wide text-neutral-400">
-                        Artículos
-                      </p>
-                      <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                    <p className="truncate text-sm text-neutral-500 dark:text-neutral-400">
+                      {quote.items.map((item) => `${item.quantity}× ${item.name}`).join(", ")}
+                    </p>
+
+                    {/* Artículos: colapsados por defecto, igual que el detalle de ventas */}
+                    {expandedQuoteId === quote.id && (
+                      <>
+                    <div className="overflow-x-auto rounded-lg border border-neutral-200 dark:border-neutral-800">
+                      <table className="w-full text-left text-sm">
+                        <thead className="bg-neutral-50 dark:bg-neutral-800/60">
+                          <tr className="border-b border-neutral-200 dark:border-neutral-800">
+                            <th className="py-2.5 pl-3 pr-4 text-xs font-bold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+                              Producto
+                            </th>
+                            <th className="py-2.5 pr-4 text-xs font-bold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+                              Cant.
+                            </th>
+                            <th className="py-2.5 pr-4 text-xs font-bold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+                              P. unitario
+                            </th>
+                            <th className="py-2.5 pr-3 text-right text-xs font-bold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+                              Subtotal
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
                         {quote.items.map((item, idx) => {
                           const hasDiscount =
                             item.originalPrice > 0 && item.originalPrice > item.unitPrice;
@@ -475,27 +496,21 @@ export default function SeguimientoManager({
                             ? Math.round((1 - item.unitPrice / item.originalPrice) * 100)
                             : 0;
                           return (
-                            <li
+                            <tr
                               key={`${item.productId ?? "svc"}-${item.sku ?? item.name}-${idx}`}
-                              className="flex flex-col gap-1 py-2 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                              className="border-b border-neutral-100 last:border-0 dark:border-neutral-800"
                             >
-                              <span className="flex min-w-0 flex-wrap items-center gap-2">
-                                <span className="flex h-6 shrink-0 items-center rounded-md bg-neutral-100 px-1.5 font-mono text-xs font-bold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
-                                  ×{item.quantity}
-                                </span>
-                                <span className="min-w-0 truncate">{item.name}</span>
+                              <td className="py-2 pl-3 pr-4">
+                                <span className="block font-medium">{item.name}</span>
                                 {item.sku && (
-                                  <span className="hidden shrink-0 font-mono text-xs text-neutral-400 sm:inline">
+                                  <span className="block font-mono text-xs text-neutral-500 dark:text-neutral-400">
                                     {item.sku}
                                   </span>
                                 )}
-                                {(item.precioProveedor ?? 0) > 0 && (
-                                  <span className="shrink-0 rounded-full bg-orange-100 px-1.5 py-px text-[10px] font-semibold text-orange-700 dark:bg-orange-900 dark:text-orange-300">
-                                    Prov: {formatMoney(item.precioProveedor!)}
-                                  </span>
-                                )}
-                              </span>
-                              <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:shrink-0 sm:justify-end">
+                              </td>
+                              <td className="py-2 pr-4">×{item.quantity}</td>
+                              <td className="py-2 pr-4">
+                                {formatMoney(item.unitPrice)}
                                 {hasDiscount && (
                                   <>
                                     <span className="text-xs text-neutral-400 line-through">
@@ -506,14 +521,34 @@ export default function SeguimientoManager({
                                     </span>
                                   </>
                                 )}
-                                <span className="font-semibold text-neutral-900 dark:text-white">
-                                  {formatMoney(item.subtotal)}
-                                </span>
-                              </span>
-                            </li>
+                                {(item.precioProveedor ?? 0) > 0 && (
+                                  <span className="block text-[11px] font-semibold text-orange-600 dark:text-orange-400">
+                                    Prov: {formatMoney(item.precioProveedor!)}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-2 pr-3 text-right font-medium">
+                                {formatMoney(item.subtotal)}
+                              </td>
+                            </tr>
                           );
                         })}
-                      </ul>
+                          <tr className="border-t border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-800/40">
+                            <td className="py-2 pl-3 pr-4" colSpan={3}>
+                              Subtotal
+                            </td>
+                            <td className="py-2 pr-3 text-right">{formatMoney(quote.subtotal)}</td>
+                          </tr>
+                          <tr className="border-t border-neutral-200 dark:border-neutral-800">
+                            <td className="py-2.5 pl-3 pr-4 font-bold" colSpan={3}>
+                              Total
+                            </td>
+                            <td className="py-2.5 pr-3 text-right text-base font-bold">
+                              {formatMoney(quote.total)}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
                     </div>
 
                     {/* Ahorro */}
@@ -525,15 +560,31 @@ export default function SeguimientoManager({
                         </span>
                       </div>
                     )}
+                      </>
+                    )}
 
                     {/* Acciones */}
                     <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-neutral-200 pt-4 dark:border-neutral-800">
+                      <button
+                        onClick={() => loadQuoteToCart(quote)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-gold-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-gold-700"
+                      >
+                        <CartIcon className="h-4 w-4" />
+                        Cargar a cotización
+                      </button>
+                      <button
+                        onClick={() => router.push(`/admin/productos?tipo=kit&desde=quote:${quote.id}`)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                      >
+                        <KitIcon className="h-4 w-4" />
+                        Crear kit
+                      </button>
                       <button
                         onClick={() => handleGeneratePdf(quote.id)}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium transition hover:border-neutral-400 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
                       >
                         <PdfIcon className="h-4 w-4" />
-                        Generar PDF
+                        Descargar PDF
                       </button>
                       <button
                         onClick={() => handleQuoteImage(quote.id, "jpg")}
@@ -563,20 +614,6 @@ export default function SeguimientoManager({
                         <XmlIcon className="h-4 w-4" />
                         XML
                       </button>
-                      <button
-                        onClick={() => loadQuoteToCart(quote)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 px-3 py-1.5 text-sm font-semibold text-amber-700 transition hover:bg-amber-50 dark:border-amber-700 dark:text-amber-400 dark:hover:bg-amber-950"
-                      >
-                        <CartIcon className="h-4 w-4" />
-                        Cargar a cotización
-                      </button>
-                      <button
-                        onClick={() => router.push(`/admin/productos?tipo=kit&desde=quote:${quote.id}`)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
-                      >
-                        <KitIcon className="h-4 w-4" />
-                        Crear kit
-                      </button>
                       {quote.status === "borrador" && (
                         <button
                           onClick={() => handleStatus(quote.id, "enviada")}
@@ -604,7 +641,14 @@ export default function SeguimientoManager({
                           </button>
                         </>
                       )}
-                      <span className="ml-auto hidden text-xs text-neutral-400 sm:block">
+                      <button
+                        onClick={() => setExpandedQuoteId(expandedQuoteId === quote.id ? null : quote.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-600 transition hover:border-neutral-400 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                      >
+                        <EyeIcon className="h-4 w-4" />
+                        {expandedQuoteId === quote.id ? "Ocultar detalle" : "Ver detalle"}
+                      </button>
+                      <span className="ml-auto text-xs text-neutral-400">
                         Creada por {quote.createdBy ?? "—"}
                       </span>
                     </div>
@@ -671,7 +715,7 @@ export default function SeguimientoManager({
                               Venta
                             </span>
                             <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                              {new Date(sale.createdAt).toLocaleString("es-MX")}
+                              {formatDateTime(sale.createdAt)}
                             </span>
                           </div>
                         </div>

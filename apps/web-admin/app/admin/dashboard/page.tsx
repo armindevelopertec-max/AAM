@@ -2,201 +2,289 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { formatMoney, getDashboard, type DashboardSummary } from "../../lib/api";
+import { useRouter } from "next/navigation";
+import { useCartStore } from "../../components/CartStore";
+import type { CartLine } from "../../components/CartDrawer";
+import PageHeader from "../../components/ui/PageHeader";
+import { CartIcon, FileTextIcon, KitIcon } from "../../components/ui/icons";
+import { formatDateTime } from "../../lib/format";
+import {
+  formatMoney,
+  getKits,
+  getProductImage,
+  getQuotesPage,
+  type Kit,
+  type Quote,
+  type QuoteStatus,
+} from "../../lib/api";
+
+const STATUS_LABELS: Record<QuoteStatus, string> = {
+  borrador: "Borrador",
+  enviada: "Enviada",
+  aceptada: "Aceptada",
+  perdida: "Perdida",
+  vencida: "Vencida",
+};
+
+const STATUS_CLASSES: Record<QuoteStatus, string> = {
+  borrador: "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300",
+  enviada: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400",
+  aceptada: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-400",
+  perdida: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400",
+  vencida: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400",
+};
 
 export default function DashboardPage() {
-  const [data, setData] = useState<DashboardSummary | null>(null);
+  const router = useRouter();
+  const { loadKit, setKitLines, loadLinesToCart, openDock } = useCartStore();
+  const [kits, setKits] = useState<Kit[] | null>(null);
+  const [quotes, setQuotes] = useState<Quote[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    getDashboard()
-      .then((result) => {
-        if (active) setData(result);
+    Promise.all([getKits(), getQuotesPage({ page: 1, limit: 6 })])
+      .then(([kitsResult, quotesResult]) => {
+        if (active) {
+          setKits(kitsResult.slice(0, 6));
+          setQuotes(quotesResult.items);
+        }
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : "Error desconocido");
+        if (active)
+          setError(err instanceof Error ? err.message : "Error desconocido");
       });
     return () => {
       active = false;
     };
   }, []);
 
-  if (error) {
-    return <p className="text-red-600 dark:text-red-400">{error}</p>;
+  async function resolveImages(lines: CartLine[]): Promise<CartLine[]> {
+    return Promise.all(
+      lines.map(async (line) => {
+        if (line.imageUrl || line.isInstall || !line.fuente) return line;
+        try {
+          const { imageUrl } = await getProductImage(line.fuente, line.productId);
+          return imageUrl ? { ...line, imageUrl } : line;
+        } catch {
+          return line;
+        }
+      }),
+    );
   }
 
-  if (!data) {
-    return <p className="text-neutral-500 dark:text-neutral-400">Cargando…</p>;
+  async function loadKitToCart(kit: Kit) {
+    loadKit(kit);
+    const lines: CartLine[] = kit.items.map((item, index) => ({
+      productId: item.productId ?? -(index + 1),
+      fuente: item.fuente ?? "",
+      moneda: "BOB",
+      name: item.name,
+      sku: item.sku,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      originalPrice: item.originalPrice,
+      costPrice: 0,
+      precioProveedor: item.precioProveedor ?? 0,
+      imageUrl: null,
+      isInstall: item.productId == null,
+      unidad: item.unidad ?? null,
+    }));
+    const resolved = await resolveImages(lines);
+    setKitLines(resolved);
+    openDock("kit");
+    router.push("/admin/productos?tipo=kit");
   }
 
-  const currency = data.store.currency;
+  async function loadQuoteToCart(quote: Quote) {
+    const lines: CartLine[] = quote.items.flatMap((item) =>
+      item.productId == null
+        ? []
+        : [
+            {
+              productId: item.productId,
+              fuente: item.fuente ?? "",
+              moneda: "BOB",
+              name: item.name,
+              sku: item.sku,
+              quantity: item.quantity,
+              unitPrice: item.unitPrice,
+              originalPrice: item.originalPrice ?? item.unitPrice,
+              costPrice: 0,
+              precioProveedor: item.precioProveedor ?? 0,
+              imageUrl: null,
+            },
+          ],
+    );
+    const resolved = await resolveImages(lines);
+    loadLinesToCart("quote", resolved);
+    openDock("quote");
+    router.push("/admin/productos?tipo=quote");
+  }
 
-  // Referencia para el porcentaje: el producto con más stock de la lista.
-  // Los productos agotados (0) no se tienen en cuenta en el cálculo.
-  const maxStock = data.lowStockProducts.reduce(
-    (max, p) => (p.stock > max ? p.stock : max),
-    0,
-  );
-
-  const stats = [
-    {
-      label: "Ventas hoy",
-      value: formatMoney(data.sales.todayRevenue, currency),
-      sub: `${data.sales.todayCount} operaciones`,
-      href: "/admin/seguimiento",
-    },
-    {
-      label: "Ventas totales",
-      value: formatMoney(data.sales.revenue, currency),
-      sub: `${data.sales.total} registradas`,
-      href: "/admin/seguimiento",
-    },
-    {
-      label: "Cotizaciones pendientes",
-      value: String(data.quotes.pending),
-      sub: `${data.quotes.total} en total`,
-      href: "/admin/seguimiento",
-    },
-    {
-      label: "Productos con stock bajo",
-      value: String(data.products.lowStock),
-      sub: "requieren reabastecimiento",
-      href: "/admin/products",
-    },
-  ];
+  const loading = kits === null || quotes === null;
 
   return (
     <div className="flex flex-col gap-8">
-      <header>
-        <h1 className="text-3xl font-bold">{data.store.name}</h1>
-        <p className="mt-1 text-neutral-600 dark:text-neutral-400">
-          Resumen general de tu negocio
-        </p>
-      </header>
-
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map((stat) => (
+      <PageHeader
+        title="Dashboard"
+        description="Tus kits y cotizaciones más usados, listos para cargar al carrito"
+        accent="bg-gold-500"
+      >
+        <div className="flex flex-wrap gap-2">
           <Link
-            key={stat.label}
-            href={stat.href}
-            className="rounded-lg border border-neutral-200 bg-white p-6 transition hover:border-neutral-400 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-600"
+            href="/admin/seguimiento"
+            className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium transition hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
           >
-            <p className="text-sm text-neutral-500 dark:text-neutral-400">{stat.label}</p>
-            <p className="mt-2 text-2xl font-bold">{stat.value}</p>
-            <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">{stat.sub}</p>
+            Ver seguimiento
           </Link>
-        ))}
-      </section>
-
-      <section className="rounded-lg border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Stock bajo</h2>
-          <Link href="/admin/products" className="text-sm text-neutral-500 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white">
-            Ver inventario
+          <Link
+            href="/admin/productos?tipo=quote"
+            className="inline-flex items-center gap-1.5 rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+          >
+            <CartIcon className="h-4 w-4" />
+            Crear cotización
           </Link>
         </div>
-        {data.lowStockProducts.length === 0 ? (
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">
-            {data.products.outOfStock > 0
-              ? `No quedan productos con existencias. ${data.products.outOfStock} están agotados.`
-              : "Todo el inventario está saludable."}
-          </p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-800">
-            {data.lowStockProducts.map((product) => (
-              <li key={product.id} className="flex items-center justify-between gap-3 py-2">
-                <div className="min-w-0">
-                  <span className="text-sm font-medium">{product.nombre}</span>
-                  <span className="ml-2 font-mono text-xs text-neutral-500 dark:text-neutral-400">
-                    {product.sku}
-                  </span>
-                </div>
-                <StockDonut
-                  pct={
-                    maxStock > 0
-                      ? Math.round((Math.max(product.stock, 0) / maxStock) * 100)
-                      : 0
-                  }
-                />
+      </PageHeader>
 
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
-  );
-}
-
-/**
- * Pequeña torta con el porcentaje de stock del producto.
- * Colores: verde (bien de stock), ámbar (bajo) y gris (agotado).
- * Sin rojo a propósito.
- */
-function StockDonut({ pct }: { pct: number }) {
-  const size = 30;
-  const stroke = 4;
-  const r = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * r;
-  const clamped = Math.max(0, Math.min(100, pct));
-  const offset = circumference * (1 - clamped / 100);
-
-  const ringColor =
-    clamped === 0
-      ? "stroke-neutral-300 dark:stroke-neutral-600"
-      : clamped >= 60
-        ? "stroke-gold-600 dark:text-gold-400"
-        : "stroke-amber-500 dark:text-amber-400";
-  const textColor =
-    clamped === 0
-      ? "fill-neutral-400 dark:fill-neutral-500"
-      : clamped >= 60
-        ? "fill-gold-700 dark:fill-gold-400"
-        : "fill-amber-600 dark:fill-amber-400";
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={`0 0 ${size} ${size}`}
-      className="shrink-0"
-      role="img"
-      aria-label={`${clamped}% de stock`}
-    >
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        fill="none"
-        strokeWidth={stroke}
-        className="stroke-neutral-200 dark:stroke-neutral-700"
-      />
-      {clamped > 0 && (
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={`${circumference} ${circumference}`}
-          strokeDashoffset={offset}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          className={ringColor}
-        />
+      {error && (
+        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+          {error}
+        </p>
       )}
-      <text
-        x={size / 2}
-        y={size / 2}
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontSize="9"
-        fontWeight="700"
-        className={textColor}
-      >
-        {clamped}
-      </text>
-    </svg>
+
+      {loading ? (
+        <p className="text-neutral-500 dark:text-neutral-400">Cargando…</p>
+      ) : (
+        <>
+          {/* Kits frecuentes */}
+          <section>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <KitIcon className="h-5 w-5 text-indigo-500" />
+                Kits frecuentes
+              </h2>
+              <Link
+                href="/admin/productos?tipo=kit"
+                className="text-sm text-neutral-500 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
+              >
+                Ver todos
+              </Link>
+            </div>
+            {kits && kits.length > 0 ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {kits.map((kit) => (
+                  <article
+                    key={kit.id}
+                    className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm transition hover:border-indigo-200 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-indigo-900"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
+                        <KitIcon className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{kit.name}</p>
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                          {kit.items.length}{" "}
+                          {kit.items.length === 1 ? "artículo" : "artículos"}
+                        </p>
+                      </div>
+                      <span className="ml-auto shrink-0 text-sm font-bold">
+                        {formatMoney(kit.priceOverride ?? kit.subtotal)}
+                      </span>
+                    </div>
+                    <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">
+                      {kit.items.map((item) => `${item.quantity}× ${item.name}`).join(", ")}
+                    </p>
+                    {kit.escenarios.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {kit.escenarios.map((e) => (
+                          <span
+                            key={e}
+                            className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
+                          >
+                            {e.charAt(0).toUpperCase() + e.slice(1)}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <button
+                      onClick={() => void loadKitToCart(kit)}
+                      className="mt-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500"
+                    >
+                      <KitIcon className="h-4 w-4" />
+                      Cargar kit
+                    </button>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
+                Todavía no hay kits. Créalo desde Productos → Kit.
+              </p>
+            )}
+          </section>
+
+          {/* Cotizaciones recientes */}
+          <section>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <FileTextIcon className="h-5 w-5 text-blue-500" />
+                Cotizaciones recientes
+              </h2>
+              <Link
+                href="/admin/seguimiento"
+                className="text-sm text-neutral-500 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
+              >
+                Ver historial
+              </Link>
+            </div>
+            {quotes && quotes.length > 0 ? (
+              <ul className="divide-y divide-neutral-100 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-900">
+                {quotes.map((quote) => (
+                  <li
+                    key={quote.id}
+                    className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-sm font-bold">
+                          {quote.code ?? quote.followNumber ?? quote.number}
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_CLASSES[quote.status]}`}
+                        >
+                          {STATUS_LABELS[quote.status]}
+                        </span>
+                        <span className="text-xs text-neutral-400">
+                          {formatDateTime(quote.createdAt)}
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate text-sm font-medium">{quote.clientName}</p>
+                      <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">
+                        {quote.items.map((item) => `${item.quantity}× ${item.name}`).join(", ")}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-bold">{formatMoney(quote.total)}</span>
+                    <button
+                      onClick={() => void loadQuoteToCart(quote)}
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-gold-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-gold-700"
+                    >
+                      <CartIcon className="h-4 w-4" />
+                      Cargar a cotización
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
+                Todavía no hay cotizaciones. Crea la primera desde Productos → Cotización.
+              </p>
+            )}
+          </section>
+        </>
+      )}
+    </div>
   );
 }

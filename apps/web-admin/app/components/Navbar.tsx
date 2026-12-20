@@ -12,11 +12,11 @@ type NavLink = { href: string; label: string; roles?: string[] };
 const links: NavLink[] = [
   { href: "/admin/dashboard", label: "Dashboard" },
   { href: "/admin/productos", label: "Productos" },
-  { href: "/admin/solicitudes", label: "Solicitudes" },
+  { href: "/admin/solicitudes", label: "Solicitudes", roles: ["root"] },
   { href: "/admin/seguimiento", label: "Seguimiento" },
   { href: "/admin/products", label: "Scraping" },
   { href: "/admin/users", label: "Usuarios", roles: ["root"] },
-  { href: "/admin/auditoria", label: "Auditoría", roles: ["root", "admin"] },
+  { href: "/admin/auditoria", label: "Auditoría", roles: ["root"] },
 ];
 
 export default function Navbar() {
@@ -58,7 +58,17 @@ export default function Navbar() {
         </div>
         <div className="hidden items-center gap-4 xl:flex">
           <ThemeToggle />
-          {user && <span className="text-sm text-neutral-600 dark:text-neutral-400">{user.name}</span>}
+          {user && (
+            <Link
+              href="/admin/mi-cuenta"
+              title="Ver mi cuenta"
+              className={pathname === "/admin/mi-cuenta"
+                ? "text-sm font-medium text-neutral-900 dark:text-white"
+                : "text-sm text-neutral-600 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"}
+            >
+              {user.name}
+            </Link>
+          )}
           <button
             onClick={logout}
             className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm transition hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-500"
@@ -107,7 +117,18 @@ export default function Navbar() {
               })}
             <div className="mt-2 flex flex-col gap-3 border-t border-neutral-200 pt-3 dark:border-neutral-800">
               <ThemeToggle />
-              {user && <span className="text-sm text-neutral-600 dark:text-neutral-400">{user.name}</span>}
+              {user && (
+                <Link
+                  href="/admin/mi-cuenta"
+                  title="Ver mi cuenta"
+                  onClick={() => setOpen(false)}
+                  className={pathname === "/admin/mi-cuenta"
+                    ? "w-fit text-sm font-medium text-neutral-900 dark:text-white"
+                    : "w-fit text-sm text-neutral-600 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"}
+                >
+                  {user.name}
+                </Link>
+              )}
               <button
                 onClick={logout}
                 className="w-fit rounded-md border border-neutral-300 px-3 py-1.5 text-sm transition hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-500"

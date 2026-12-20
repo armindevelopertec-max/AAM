@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useAuth } from "./AuthProvider";
 import { usePagedList } from "../lib/usePagedList";
 import Pagination from "./ui/Pagination";
 import {
@@ -70,6 +72,8 @@ const selectClass =
   "w-full rounded-md border border-neutral-300 px-3 py-2.5 text-sm dark:border-neutral-700 dark:bg-neutral-800 sm:w-auto sm:py-2";
 
 export default function AuditoriaManager() {
+  const { user, loading: authLoading } = useAuth();
+  const forbidden = Boolean(user && user.role !== "root");
   const [actors, setActors] = useState<AuditActor[]>([]);
   const [actorId, setActorId] = useState("");
   const [group, setGroup] = useState("");
@@ -77,6 +81,9 @@ export default function AuditoriaManager() {
     items: entries, page, totalPages, total, loading, error, goToPage: setPage,
   } = usePagedList<AuditEntry>(
     async (page) => {
+      if (forbidden) {
+        return { items: [], total: 0, totalPages: 1 };
+      }
       const result = await getAuditoria({
         page,
         limit: PAGE_SIZE,
@@ -90,9 +97,30 @@ export default function AuditoriaManager() {
         totalPages: Math.max(1, Math.ceil(result.total / PAGE_SIZE)),
       };
     },
-    { deps: [actorId, group] },
+    { deps: [actorId, group, forbidden] },
   );
 
+  if (authLoading) {
+    return <p className="text-neutral-500 dark:text-neutral-400">Cargando…</p>;
+  }
+  if (forbidden) {
+    return (
+      <section className="rounded-lg border border-red-200 bg-red-50 p-6 dark:border-red-900 dark:bg-red-950">
+        <h2 className="text-lg font-semibold text-red-700 dark:text-red-300">
+          Acceso restringido
+        </h2>
+        <p className="mt-1 text-sm text-red-700 dark:text-red-300">
+          Solo el rol root puede ver la auditoría.
+        </p>
+        <Link
+          href="/admin/dashboard"
+          className="mt-4 inline-block rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-neutral-900"
+        >
+          Ir al dashboard
+        </Link>
+      </section>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">

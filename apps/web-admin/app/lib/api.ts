@@ -48,6 +48,8 @@ export type Sale = {
   code: string | null;
   clientId: string | null;
   createdBy: string | null;
+  /** Usuario que creó el documento; la API filtra por él para no-root. */
+  createdById?: string | null;
   items: SaleItem[];
   subtotal: number;
   discount: number;
@@ -85,6 +87,8 @@ export type Quote = {
   clientId: string | null;
   clientName: string;
   createdBy: string | null;
+  /** Usuario que creó el documento; la API filtra por él para no-root. */
+  createdById?: string | null;
   items: QuoteItem[];
   subtotal: number;
   discount: number;

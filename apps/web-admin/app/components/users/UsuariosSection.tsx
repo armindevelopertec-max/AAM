@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   createUser,
   deleteUser,
@@ -12,6 +13,8 @@ import {
 } from "../../lib/api";
 import Modal from "../ui/Modal";
 import { useConfirmDialog } from "../ui/ConfirmDialog";
+import { btnDanger, btnSecondary, btnView } from "../ui/buttons";
+import { EyeIcon, PencilIcon, TrashIcon } from "../ui/icons";
 import { inputClass, labelClass, roleLabels } from "./shared";
 
 export default function UsuariosSection(props: {
@@ -24,6 +27,7 @@ export default function UsuariosSection(props: {
 }) {
   const { users, isRoot, modal, setModal, onUsersChange, onError } = props;
   const { confirm, dialog } = useConfirmDialog();
+  const router = useRouter();
 
   return (
     <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
@@ -85,11 +89,21 @@ export default function UsuariosSection(props: {
                 <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
                   WhatsApp: {u.phone || "—"}
                 </p>
-                <div className="mt-2 flex gap-4 border-t border-neutral-200 pt-2 dark:border-neutral-700">
+                <div className="mt-3 flex flex-wrap gap-2 border-t border-neutral-200 pt-3 dark:border-neutral-700">
+                  {isRoot && (
+                    <button
+                      onClick={() => router.push(`/admin/usuarios/${u.id}`)}
+                      className={`${btnView} px-3 py-1.5`}
+                    >
+                      <EyeIcon className="h-3.5 w-3.5" />
+                      Ver cuenta
+                    </button>
+                  )}
                   <button
                     onClick={() => setModal({ mode: "edit", user: u })}
-                    className="py-1 text-sm text-neutral-600 transition hover:text-neutral-400 dark:text-neutral-400"
+                    className={`${btnSecondary} px-3 py-1.5`}
                   >
+                    <PencilIcon className="h-3.5 w-3.5" />
                     Editar
                   </button>
                   {isRoot && (
@@ -107,8 +121,9 @@ export default function UsuariosSection(props: {
                           );
                         }
                       }}
-                      className="py-1 text-sm text-red-600 transition hover:text-red-400 dark:text-red-400"
+                      className={`${btnDanger} px-3 py-1.5`}
                     >
+                      <TrashIcon className="h-3.5 w-3.5" />
                       Eliminar
                     </button>
                   )}
@@ -156,11 +171,21 @@ export default function UsuariosSection(props: {
                     </td>
                     <td className="py-3 pr-4">{u.phone || "—"}</td>
                     <td className="py-3 text-right">
-                      <div className="flex justify-end gap-3">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        {isRoot && (
+                          <button
+                            onClick={() => router.push(`/admin/usuarios/${u.id}`)}
+                            className={`${btnView} px-3 py-1.5`}
+                          >
+                            <EyeIcon className="h-3.5 w-3.5" />
+                            Ver cuenta
+                          </button>
+                        )}
                         <button
                           onClick={() => setModal({ mode: "edit", user: u })}
-                          className="text-neutral-600 transition hover:text-neutral-400 dark:text-neutral-400"
+                          className={`${btnSecondary} px-3 py-1.5`}
                         >
+                          <PencilIcon className="h-3.5 w-3.5" />
                           Editar
                         </button>
                         {isRoot && (
@@ -178,8 +203,9 @@ export default function UsuariosSection(props: {
                                 );
                               }
                             }}
-                            className="text-red-600 transition hover:text-red-400 dark:text-red-400"
+                            className={`${btnDanger} px-3 py-1.5`}
                           >
+                            <TrashIcon className="h-3.5 w-3.5" />
                             Eliminar
                           </button>
                         )}

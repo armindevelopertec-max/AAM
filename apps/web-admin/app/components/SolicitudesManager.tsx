@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth } from "./AuthProvider";
 import Modal from "./ui/Modal";
 import {
   createQuoteFromSolicitud,
@@ -34,6 +36,8 @@ type ItemSnapshot = {
 
 export default function SolicitudesManager() {
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+  const forbidden = Boolean(user && user.role !== "root");
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +48,7 @@ export default function SolicitudesManager() {
   const [buscando, setBuscando] = useState(false);
 
   const cargar = useCallback(async () => {
+    if (forbidden) return;
     setLoading(true);
     setError(null);
     try {
@@ -57,7 +62,7 @@ export default function SolicitudesManager() {
     } finally {
       setLoading(false);
     }
-  }, [filtro, search]);
+  }, [filtro, search, forbidden]);
 
   useEffect(() => {
     void cargar();
@@ -99,6 +104,28 @@ export default function SolicitudesManager() {
       setBuscando(false);
     }
   };
+
+  if (authLoading) {
+    return <p className="text-neutral-500 dark:text-neutral-400">Cargando…</p>;
+  }
+  if (forbidden) {
+    return (
+      <section className="rounded-lg border border-red-200 bg-red-50 p-6 dark:border-red-900 dark:bg-red-950">
+        <h2 className="text-lg font-semibold text-red-700 dark:text-red-300">
+          Acceso restringido
+        </h2>
+        <p className="mt-1 text-sm text-red-700 dark:text-red-300">
+          Solo el rol root puede ver las solicitudes de la web pública.
+        </p>
+        <Link
+          href="/admin/dashboard"
+          className="mt-4 inline-block rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-neutral-900"
+        >
+          Ir al dashboard
+        </Link>
+      </section>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">

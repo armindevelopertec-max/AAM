@@ -9,6 +9,8 @@ import {
   type Client,
 } from "../../lib/api";
 import Modal from "../ui/Modal";
+import { btnDanger, btnGold, btnSecondary } from "../ui/buttons";
+import { PencilIcon, TrashIcon } from "../ui/icons";
 import { inputClass, labelClass } from "./shared";
 
 export default function ClientesSection(props: {
@@ -223,16 +225,16 @@ export default function ClientesSection(props: {
                       placeholder="CI"
                       className="w-full rounded-md border border-neutral-300 px-2 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
                     />
-                    <div className="flex justify-end gap-3">
+                    <div className="flex flex-wrap justify-end gap-2">
                       <button
                         onClick={() => handleSave(client.id)}
-                        className="py-1 text-sm text-gold-700 transition hover:text-gold-600 dark:text-gold-400"
+                        className={`${btnGold} px-3 py-1.5`}
                       >
                         Guardar
                       </button>
                       <button
                         onClick={() => setEditingId(null)}
-                        className="py-1 text-sm text-neutral-600 transition hover:text-neutral-400 dark:text-neutral-400"
+                        className={`${btnSecondary} px-3 py-1.5`}
                       >
                         Cancelar
                       </button>
@@ -249,17 +251,19 @@ export default function ClientesSection(props: {
                     <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
                       Tel: {client.phone || "—"} · CI: {client.ci || "—"}
                     </p>
-                    <div className="mt-2 flex gap-4 border-t border-neutral-200 pt-2 dark:border-neutral-700">
+                    <div className="mt-3 flex flex-wrap gap-2 border-t border-neutral-200 pt-3 dark:border-neutral-700">
                       <button
                         onClick={() => startEdit(client)}
-                        className="py-1 text-sm text-neutral-600 transition hover:text-neutral-400 dark:text-neutral-400"
+                        className={`${btnSecondary} px-3 py-1.5`}
                       >
+                        <PencilIcon className="h-3.5 w-3.5" />
                         Editar
                       </button>
                       <button
                         onClick={() => handleDelete(client.id)}
-                        className="py-1 text-sm text-red-600 transition hover:text-red-400 dark:text-red-400"
+                        className={`${btnDanger} px-3 py-1.5`}
                       >
+                        <TrashIcon className="h-3.5 w-3.5" />
                         Eliminar
                       </button>
                     </div>
@@ -341,32 +345,34 @@ export default function ClientesSection(props: {
                   </td>
                   <td className="py-3 text-right">
                     {editingId === client.id ? (
-                      <div className="flex justify-end gap-3">
+                      <div className="flex flex-wrap justify-end gap-2">
                         <button
                           onClick={() => handleSave(client.id)}
-                          className="text-gold-700 transition hover:text-gold-600 dark:text-gold-400"
+                          className={`${btnGold} px-3 py-1.5`}
                         >
                           Guardar
                         </button>
                         <button
                           onClick={() => setEditingId(null)}
-                          className="text-neutral-600 transition hover:text-neutral-400 dark:text-neutral-400"
+                          className={`${btnSecondary} px-3 py-1.5`}
                         >
                           Cancelar
                         </button>
                       </div>
                     ) : (
-                      <div className="flex justify-end gap-3">
+                      <div className="flex flex-wrap justify-end gap-2">
                         <button
                           onClick={() => startEdit(client)}
-                          className="text-neutral-600 transition hover:text-neutral-400 dark:text-neutral-400"
+                          className={`${btnSecondary} px-3 py-1.5`}
                         >
+                          <PencilIcon className="h-3.5 w-3.5" />
                           Editar
                         </button>
                         <button
                           onClick={() => handleDelete(client.id)}
-                          className="text-red-600 transition hover:text-red-400 dark:text-red-400"
+                          className={`${btnDanger} px-3 py-1.5`}
                         >
+                          <TrashIcon className="h-3.5 w-3.5" />
                           Eliminar
                         </button>
                       </div>
