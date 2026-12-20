@@ -55,7 +55,7 @@ export default function PublicNavbar() {
       <nav className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-3">
         <Link
           href="/"
-          className="group flex items-center gap-2.5 text-xl font-bold text-neutral-900 transition hover:opacity-90 dark:text-white"
+          className="group flex items-center gap-2.5 text-xl font-bold text-black transition hover:opacity-90 dark:text-gold-400"
           onClick={() => setMounted(true)}
         >
           <LogoLockup />

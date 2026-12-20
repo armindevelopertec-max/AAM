@@ -39,8 +39,10 @@ function PublicFooter() {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <LogoIcon className="h-8 w-8 text-gold-500" />
-            <p className="text-lg font-bold">SEGTECAM</p>
+            <LogoIcon className="h-8 w-8 text-black dark:text-gold-400" />
+            <p className="text-lg font-bold text-black dark:text-gold-400">
+              SEGTECAM
+            </p>
           </div>
           <p className="mt-2 text-sm text-muted">
             {store?.subtitle ??
