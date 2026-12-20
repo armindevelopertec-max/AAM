@@ -47,13 +47,13 @@ export default function HeroBackdrop() {
             fill
             priority={i === 0}
             sizes="100vw"
-            className="object-cover saturate-[0.85] sepia-[0.1] contrast-[1.03]"
+            className="object-cover saturate-[0.8] sepia-[0.18] contrast-[1.05]"
           />
         </div>
       ))}
 
       {/* Velo dorado muy tenue: quita el frio digital sin teñir la foto */}
-      <div className="absolute inset-0 bg-gold-400/10 mix-blend-overlay" />
+      <div className="absolute inset-0 bg-gold-400/15 mix-blend-overlay" />
 
       {/* Degradado claro/oscuro: la foto se apaga a la izquierda, donde va el texto */}
       <div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/20 dark:via-background/85 dark:to-background/50" />

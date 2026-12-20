@@ -77,7 +77,7 @@ export default function KitsDestacados() {
                     alt={kit.name}
                     fill
                     sizes="(max-width: 640px) 260px, 300px"
-                    className="object-cover saturate-[0.85] sepia-[0.1] contrast-[1.03] transition duration-500 group-hover:scale-105"
+                    className="object-cover saturate-[0.8] sepia-[0.18] contrast-[1.05] transition duration-500 group-hover:scale-105"
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
