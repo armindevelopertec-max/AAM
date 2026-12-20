@@ -80,7 +80,7 @@ function HeroVisual() {
             En vivo
           </span>
           <span className="flex items-center gap-1.5 rounded-full bg-gold-100 px-2.5 py-1 text-xs font-semibold text-gold-700 dark:bg-gold-950 dark:text-gold-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-gold-500" />
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 ring-2 ring-emerald-500/20" />
             Conectado
           </span>
         </div>
