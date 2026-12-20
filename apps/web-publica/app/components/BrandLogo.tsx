@@ -104,8 +104,8 @@ export function LogoNombre({ className, title }: IconProps) {
 export function LogoLockup({ className }: { className?: string }) {
   return (
     <span className={`flex items-center gap-2 ${className ?? ""}`}>
-      <LogoIcon className="h-8 w-8 shrink-0" />
-      <LogoNombre className="h-[20px] w-auto" />
+      <LogoIcon className="h-8 w-8 shrink-0 text-black dark:text-gold-400" />
+      <span className="text-lg font-extrabold tracking-tight">SEGTECAM</span>
     </span>
   );
 }

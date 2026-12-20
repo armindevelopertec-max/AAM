@@ -40,7 +40,7 @@ function PublicFooter() {
         <div>
           <div className="flex items-center gap-2.5">
             <LogoIcon className="h-8 w-8 text-black dark:text-gold-400" />
-            <p className="text-lg font-bold text-black dark:text-gold-400">
+            <p className="text-lg font-bold text-black dark:text-white">
               SEGTECAM
             </p>
           </div>
