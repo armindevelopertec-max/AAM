@@ -8,19 +8,20 @@ desde tiendas en línea.
 |---------------|-----------------------------------------|--------|
 > **Flujo de trabajo (ramas, commits y deploy):** ver [`FLUJO_DE_TRABAJO.md`](FLUJO_DE_TRABAJO.md).
 
-| Frontend público | Next.js 16 (`apps/web-publica`)     | 3000 dev / 3003 prod (`www`) |
-| Panel interno    | Next.js 16 (`apps/web-admin`)       | 3001 dev / 3004 prod (`aam`) |
-| Backend       | NestJS 11 (`apps/api`)                  | 3002   |
+| Frontend público | Next.js 16 (`apps/web-publica`)     | 3000 dev / 3010 prod (`www`) |
+| Panel interno    | Next.js 16 (`apps/web-admin`)       | 3001 dev / 3011 prod (`aam`) |
+| Backend       | NestJS 11 (`apps/api`)                  | 3002 dev / 3001 prod   |
 | PostgreSQL    | `postgres:16-alpine` (datos POS)        | 5434   |
 | MongoDB       | `mongo:7` (catálogo maestro + scraping) | 27017  |
 | MinIO         | `minio/minio` (imágenes y PDFs, S3)     | 9000/9001 |
 
-La API y las webs **solo escuchan en localhost**. En producción el tráfico público
-entra por un túnel de Cloudflare: `www.segtecam.space` → app pública (`:3003`) y
-`aam.segtecam.space` → panel interno (`:3004`); el apex `segtecam.space` redirige a
-`www`. Cada frontend consume la API por la ruta relativa
-`/api`, que Next.js reescribe hacia `localhost:3002` (el `next.config.ts` de cada app),
-así nunca se expone el backend.
+La API y las webs **solo escuchan en localhost**. En producción el tráfico entra por
+un túnel de Cloudflare: `www.segtecam.space` → app pública (`:3010`),
+`aam.segtecam.space` → panel interno (`:3011`) y el apex `segtecam.space` → también la
+app pública. Los puertos `3002`/`3003` pertenecen a SMIA y `3004`/`3005`/`3006` a
+SITBT: **no se usan aquí**. Cada frontend consume la API por la ruta relativa `/api`,
+que Next.js reescribe hacia `localhost:3001` en producción (`:3002` en desarrollo,
+forzable con `API_UPSTREAM`), así nunca se expone el backend.
 
 ---
 
@@ -145,11 +146,27 @@ cd ..
 ./iniciar.sh                 # todo: contenedores + backend + frontends + túnel
 ```
 
-> El túnel de Cloudflare (config del servidor, no está en el repo) debe mapear
-> `www.segtecam.space` → `localhost:3003`, `aam.segtecam.space` → `localhost:3004`
-> y redirigir el apex `segtecam.space` a `www`. En `apps/api/.env` del servidor:
-> `PORT=3002` (iniciar.sh también lo fuerza al arrancar el backend) y
-> `CORS_ORIGIN=https://www.segtecam.space,https://aam.segtecam.space`.
+> El túnel de Cloudflare vive en `~/.cloudflared/config.yml` del servidor (no está en
+> el repo). Agregar estas reglas **antes** de las de SMIA/SITBT y reiniciar con
+> `sudo systemctl restart cloudflared-aam.service`:
+>
+> ```yaml
+>   - hostname: aam.segtecam.space
+>     path: /api/*
+>     service: http://localhost:3001
+>   - hostname: aam.segtecam.space
+>     service: http://localhost:3011
+>   - hostname: www.segtecam.space
+>     path: /api/*
+>     service: http://localhost:3001
+>   - hostname: www.segtecam.space
+>     service: http://localhost:3010
+>   - hostname: segtemac.space
+>     service: http://localhost:3010
+> ```
+>
+> En `apps/api/.env` del servidor: `PORT=3001` (iniciar.sh también lo fuerza al
+> arrancar el backend) y `CORS_ORIGIN=https://www.segtecam.space,https://aam.segtecam.space`.
 
 > `./iniciar.sh` genera el cliente Prisma y aplica las migraciones pendientes
 > (`prisma migrate deploy`) antes de levantar el backend. Si una migración
@@ -167,7 +184,7 @@ curl -I https://aam.segtecam.space/login         # -> 200
 
 > Regla de oro: en el servidor real **nunca** uses `next dev` frente a Cloudflare
 > (produce 403 en los recursos y 502 en el HMR). Siempre `build` + `next start`.
-> Tampoco abras los puertos 3002/3003/3004 al exterior; el tráfico entra solo por el túnel.
+> Tampoco abras los puertos 3001/3010/3011 al exterior; el tráfico entra solo por el túnel.
 
 ---
 

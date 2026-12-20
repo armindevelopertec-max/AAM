@@ -20,11 +20,18 @@ podman exec saas-pos-mongo mongodump \
 echo "    mongo.archive: $(du -h "$STAGE/mongo.archive" | cut -f1)"
 
 echo "==> Fase 3/4: MinIO (imágenes de productos, kits, scraping y PDFs)"
-podman exec saas-pos-minio mc alias set local http://localhost:9000 minioadmin minioadmin >/dev/null
-podman exec saas-pos-minio rm -rf /tmp/minio-export
-podman exec saas-pos-minio mc mirror local/pos-productos /tmp/minio-export
-podman cp saas-pos-minio:/tmp/minio-export "$STAGE/minio/minio-export"
-podman exec saas-pos-minio rm -rf /tmp/minio-export
+if podman exec saas-pos-minio sh -c 'command -v mc >/dev/null 2>&1'; then
+    podman exec saas-pos-minio mc alias set local http://localhost:9000 minioadmin minioadmin >/dev/null
+    podman exec saas-pos-minio rm -rf /tmp/minio-export
+    podman exec saas-pos-minio mc mirror local/pos-productos /tmp/minio-export
+    podman cp saas-pos-minio:/tmp/minio-export "$STAGE/minio/minio-export"
+    podman exec saas-pos-minio rm -rf /tmp/minio-export
+else
+    # La imagen alpine/minio no incluye `mc`: copiamos el volumen crudo.
+    # Incluye .minio.sys (configuracion/metadatos) y el bucket pos-productos.
+    echo "    mc no disponible en el contenedor: copiando /data directamente"
+    podman cp saas-pos-minio:/data "$STAGE/minio/minio-export"
+fi
 echo "    minio/: $(du -sh "$STAGE/minio" | cut -f1)"
 
 echo "==> Fase 4/4: Catálogo JSON y catálogo de la API"

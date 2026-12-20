@@ -6,7 +6,9 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/api/:path*",
-        destination: "http://localhost:3002/:path*",
+        // Produccion: API en :3001 (3002/3003 pertenecen a SMIA).
+        // Desarrollo: API en :3002. Se puede forzar con API_UPSTREAM.
+        destination: `${process.env.API_UPSTREAM ?? (process.env.NODE_ENV === "development" ? "http://localhost:3002" : "http://localhost:3001")}/:path*`,
       },
     ];
   },

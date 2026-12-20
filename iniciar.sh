@@ -3,8 +3,11 @@
 #  AAM - Iniciar todos los servicios (PM2)
 #  - Contenedores (PostgreSQL, MongoDB, MinIO)
 #  - Cloudflared Tunnel (servicio systemd)
-#  - Backend NestJS (pm2)
-#  - Frontend público (pm2, :3003 -> www) + panel interno (pm2, :3004 -> aam)
+#  - Backend NestJS (pm2, :3001 -> /api/*)
+#  - Frontend público (pm2, :3010 -> www) + panel interno (pm2, :3011 -> aam)
+#
+#  Puertos 3002/3003 (SMIA) y 3004/3005/3006 (SITBT) NO se usan aqui.
+#  El mapeo del tunel Cloudflare se documenta en README §3.
 # =====================================================
 set -e
 
@@ -13,13 +16,29 @@ API_DIR="$ROOT/apps/api"
 PUB_DIR="$ROOT/apps/web-publica"
 ADM_DIR="$ROOT/apps/web-admin"
 
+# Puertos de AAM en este servidor (no colisionan con SMIA ni SITBT).
+API_PORT=3001
+PUB_PORT=3010
+ADM_PORT=3011
+
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 
 info()  { echo -e "\e[1;34m[INFO]\e[0m $1"; }
 ok()    { echo -e "\e[1;32m[OK]\e[0m   $1"; }
 fail()  { echo -e "\e[1;31m[ERROR]\e[0m $1"; exit 1; }
-need_build() { [ ! -f "$1/.next/BUILD_ID" ]; }
+# Recompila si no hay build o si el codigo/fuente es mas nuevo que el BUILD_ID.
+need_build() {
+    local dir="$1"
+    [ -f "$dir/.next/BUILD_ID" ] || return 0
+    [ -n "$(find "$dir/app" "$dir/next.config.ts" -type f \
+        -newer "$dir/.next/BUILD_ID" -print -quit 2>/dev/null)" ]
+}
+need_build_api() {
+    [ -f "$API_DIR/dist/src/main.js" ] || return 0
+    [ -n "$(find "$API_DIR/src" "$API_DIR/prisma" -type f \
+        -newer "$API_DIR/dist/src/main.js" -print -quit 2>/dev/null)" ]
+}
 
 # --------------------------------------------
 # 1) Cloudflared (servicio systemd, arranca en el boot)
@@ -82,17 +101,18 @@ else
     tail -10 /tmp/aam-migrate.log
 fi
 
-if [ ! -d dist/src ] || [ -z "$(ls -A dist/src 2>/dev/null)" ]; then
+if need_build_api; then
     info "Compilando backend..."
+    rm -rf dist   # evita ENOTEMPTY en filesystems con symlinks
     npm run build || fail "Falló el build del backend"
 fi
 
 pm2 delete aam-backend 2>/dev/null || true
-info "Iniciando aam-backend en pm2..."
-cd "$API_DIR" && PORT=3002 pm2 start dist/src/main.js --name aam-backend
+info "Iniciando aam-backend en pm2 (:${API_PORT})..."
+cd "$API_DIR" && PORT="$API_PORT" pm2 start dist/src/main.js --name aam-backend
 
 for i in $(seq 1 120); do
-    if curl -sf -o /dev/null http://localhost:3002/public/store 2>/dev/null; then
+    if curl -sf -o /dev/null "http://localhost:${API_PORT}/public/store" 2>/dev/null; then
         ok "Backend listo"
         break
     fi
@@ -101,7 +121,7 @@ for i in $(seq 1 120); do
 done
 
 # --------------------------------------------
-# 4) Frontend público - PM2 (:3003, detrás de www.segtecam.space)
+# 4) Frontend público - PM2 (:3010, detrás de www.segtecam.space)
 # --------------------------------------------
 info "Preparando frontend público..."
 cd "$PUB_DIR"
@@ -112,11 +132,11 @@ if need_build "$PUB_DIR"; then
 fi
 
 pm2 delete aam-publica 2>/dev/null || true
-info "Iniciando aam-publica en pm2..."
-cd "$PUB_DIR" && pm2 start npm --name aam-publica -- start -- -H 0.0.0.0 -p 3003
+info "Iniciando aam-publica en pm2 (:${PUB_PORT})..."
+cd "$PUB_DIR" && pm2 start npm --name aam-publica -- start -- -H 0.0.0.0 -p "$PUB_PORT"
 
 for i in $(seq 1 60); do
-    if curl -sf -o /dev/null http://localhost:3003 2>/dev/null; then
+    if curl -sf -o /dev/null "http://localhost:${PUB_PORT}" 2>/dev/null; then
         ok "Frontend público listo"
         break
     fi
@@ -125,7 +145,7 @@ for i in $(seq 1 60); do
 done
 
 # --------------------------------------------
-# 5) Panel interno - PM2 (:3004, detrás de aam.segtecam.space)
+# 5) Panel interno - PM2 (:3011, detrás de aam.segtecam.space)
 # --------------------------------------------
 info "Preparando panel interno..."
 cd "$ADM_DIR"
@@ -136,11 +156,11 @@ if need_build "$ADM_DIR"; then
 fi
 
 pm2 delete aam-admin 2>/dev/null || true
-info "Iniciando aam-admin en pm2..."
-cd "$ADM_DIR" && pm2 start npm --name aam-admin -- start -- -H 0.0.0.0 -p 3004
+info "Iniciando aam-admin en pm2 (:${ADM_PORT})..."
+cd "$ADM_DIR" && pm2 start npm --name aam-admin -- start -- -H 0.0.0.0 -p "$ADM_PORT"
 
 for i in $(seq 1 60); do
-    if curl -sf -o /dev/null http://localhost:3004/login 2>/dev/null; then
+    if curl -sf -o /dev/null "http://localhost:${ADM_PORT}/login" 2>/dev/null; then
         ok "Panel interno listo"
         break
     fi
@@ -154,8 +174,11 @@ echo ""
 echo "==================================================="
 echo "  AAM INICIADO"
 echo "==================================================="
-echo "  Pública  : https://www.segtecam.space (:3003)"
-echo "  Panel    : https://aam.segtecam.space (:3004)"
-echo "  Backend  : http://localhost:3002"
+echo "  Pública  : https://www.segtecam.space (:${PUB_PORT})"
+echo "  Panel    : https://aam.segtecam.space (:${ADM_PORT})"
+echo "  Backend  : http://localhost:${API_PORT}"
+echo "==================================================="
+echo "  Si el tunel aun apunta a :3000/:3001, actualiza"
+echo "  ~/.cloudflared/config.yml segun README §3 y reinicia cloudflared."
 echo "==================================================="
 pm2 list
