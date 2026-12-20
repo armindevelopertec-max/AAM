@@ -1,16 +1,12 @@
 import Link from "next/link";
-import { LogoIcon } from "../../components/BrandLogo";
+import HeroBackdrop from "./HeroBackdrop";
 
 export default function Hero() {
   return (
-    <section className="relative overflow-hidden border-b border-line bg-background">
-      {/* Marca de agua: el icono apenas visible, sin competir con el texto */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <LogoIcon className="absolute -right-24 -top-28 h-[30rem] w-[30rem] text-foreground opacity-[0.045] dark:opacity-[0.07]" />
-        <LogoIcon className="absolute -bottom-40 -left-28 h-[24rem] w-[24rem] text-gold-500 opacity-[0.04] dark:opacity-[0.06]" />
-      </div>
+    <section className="relative overflow-hidden border-b border-line">
+      <HeroBackdrop />
 
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:py-24 lg:grid-cols-2">
+      <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:py-24 lg:grid-cols-2">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-muted">
             Instalación y monitoreo local
