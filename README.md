@@ -152,18 +152,16 @@ cd ..
 >
 > ```yaml
 >   - hostname: aam.segtecam.space
->     path: /api/*
->     service: http://localhost:3001
->   - hostname: aam.segtecam.space
 >     service: http://localhost:3011
 >   - hostname: www.segtecam.space
->     path: /api/*
->     service: http://localhost:3001
->   - hostname: www.segtecam.space
 >     service: http://localhost:3010
->   - hostname: segtemac.space
+>   - hostname: segtecam.space
 >     service: http://localhost:3010
 > ```
+>
+> **No** agregar reglas `path: /api/*`: cada frontend ya reescribe `/api/*` hacia la
+> API en `:3001`. Una regla de túnel enviaría la ruta sin recortar el prefijo al
+> backend y daría 404.
 >
 > En `apps/api/.env` del servidor: `PORT=3001` (iniciar.sh también lo fuerza al
 > arrancar el backend) y `CORS_ORIGIN=https://www.segtecam.space,https://aam.segtecam.space`.
