@@ -10,6 +10,7 @@ import {
 } from "../../lib/api";
 import { useQuoteCart } from "./QuoteCartProvider";
 import { friendlyError } from "../../lib/api";
+import { LogoIcon } from "../../components/BrandLogo";
 import { marcaColorClass } from "../lib/marcaColor";
 
 export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?: boolean }) {
@@ -108,7 +109,8 @@ export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="mt-10 rounded-2xl border border-dashed border-neutral-300 py-16 text-center dark:border-neutral-700">
+          <div className="mt-10 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line py-16 text-center">
+            <LogoIcon className="h-12 w-12 text-gold-500 opacity-40" />
             <p className="text-sm text-muted">
               Todavía no publicamos equipos en esta categoría.
             </p>
@@ -133,8 +135,8 @@ export default function PublicCatalog({ conEncabezado = true }: { conEncabezado?
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center text-neutral-400">
-                        📦
+                      <div className="flex h-full w-full items-center justify-center">
+                        <LogoIcon className="h-12 w-12 text-muted opacity-40" />
                       </div>
                     )}
                     {item.recomendado && (

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getPublicKits, formatMoney, getKitImageUrl, type Kit } from "../../lib/api";
 import { useQuoteCart } from "./QuoteCartProvider";
 import { friendlyError } from "../../lib/api";
+import { LogoIcon } from "../../components/BrandLogo";
 
 export default function PublicKits() {
   const { addItem, setOpen, escenario } = useQuoteCart();
@@ -84,7 +85,8 @@ export default function PublicKits() {
 
   if (kits.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-neutral-300 py-16 text-center dark:border-neutral-700">
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line py-16 text-center">
+        <LogoIcon className="h-12 w-12 text-gold-500 opacity-40" />
         <p className="text-sm text-muted">
           No hay kits disponibles en este momento.
         </p>
@@ -94,7 +96,8 @@ export default function PublicKits() {
 
   if (visibles.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-neutral-300 py-16 text-center dark:border-neutral-700">
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line py-16 text-center">
+        <LogoIcon className="h-12 w-12 text-gold-500 opacity-40" />
         <p className="text-sm text-muted">
           No hay kits cargados para este tipo de lugar. Puedes armar tu consulta
           con los equipos sueltos del catálogo técnico.
@@ -130,8 +133,8 @@ export default function PublicKits() {
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-neutral-100 text-neutral-400 dark:bg-neutral-800">
-                  📦
+                <div className="flex h-full w-full items-center justify-center bg-surface">
+                  <LogoIcon className="h-12 w-12 text-muted opacity-40" />
                 </div>
               )}
             </div>

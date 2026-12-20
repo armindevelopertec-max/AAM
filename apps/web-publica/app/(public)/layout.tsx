@@ -10,6 +10,7 @@ import {
   WhatsAppButton,
   useStoreContact,
 } from "./components/StoreContact";
+import { LogoIcon } from "../components/BrandLogo";
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   // Esta app es solo el sitio publico (www): la sesion y el panel viven en
   // aam.segtecam.space (apps/web-admin), asi que aca no hay redireccion por
@@ -37,7 +38,10 @@ function PublicFooter() {
     <footer className="border-t border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <p className="text-lg font-bold">SEGTECAM</p>
+          <div className="flex items-center gap-2.5">
+            <LogoIcon className="h-8 w-8 text-gold-500" />
+            <p className="text-lg font-bold">SEGTECAM</p>
+          </div>
           <p className="mt-2 text-sm text-muted">
             {store?.subtitle ??
               "Sistemas de videovigilancia, alarmas y control de acceso."}

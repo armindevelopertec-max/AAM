@@ -1,13 +1,13 @@
 import Link from "next/link";
+import { LogoIcon } from "../../components/BrandLogo";
 
 export default function Hero() {
   return (
     <section className="relative overflow-hidden border-b border-line bg-background">
-      {/* Degradados de fondo: manchas suaves del dorado de la marca */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-gold-300/30 blur-3xl dark:bg-gold-600/15" />
-        <div className="absolute -right-32 top-1/3 h-[28rem] w-[28rem] rounded-full bg-gold-200/25 blur-3xl dark:bg-gold-600/10" />
-        <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-gold-300/25 blur-3xl dark:bg-gold-600/10" />
+      {/* Marca de agua: el icono apenas visible, sin competir con el texto */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <LogoIcon className="absolute -right-24 -top-28 h-[30rem] w-[30rem] text-foreground opacity-[0.045] dark:opacity-[0.07]" />
+        <LogoIcon className="absolute -bottom-40 -left-28 h-[24rem] w-[24rem] text-gold-500 opacity-[0.04] dark:opacity-[0.06]" />
       </div>
 
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:py-24 lg:grid-cols-2">

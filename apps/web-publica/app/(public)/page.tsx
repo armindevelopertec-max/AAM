@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Hero from "./components/Hero";
 import BrandsCarousel from "./components/BrandsCarousel";
 import HowWeWork from "./components/HowWeWork";
+import KitsDestacados from "./components/KitsDestacados";
 import { SITE_URL } from "../sitemap";
 
 export const metadata: Metadata = {
@@ -74,6 +75,8 @@ export default function PublicHomePage() {
           ))}
         </div>
       </section>
+
+      <KitsDestacados />
 
       <BrandsCarousel />
 

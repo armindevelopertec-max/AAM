@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createSolicitud, friendlyError } from "../../lib/api";
 import { itemKey, useQuoteCart } from "./QuoteCartProvider";
+import { LogoIcon } from "../../components/BrandLogo";
 
 const TIPOS_LUGAR = [
   { value: "hogar", label: "Casa o departamento" },
@@ -135,10 +136,13 @@ export default function QuoteCartDrawer() {
               </h3>
 
               {items.length === 0 ? (
-                <p className="mt-3 rounded-lg border border-dashed border-neutral-300 p-4 text-sm text-neutral-500 dark:border-neutral-700">
-                  Todavía no agregaste equipos. Vuelve a los kits o al catálogo
-                  técnico y agrega lo que te interese.
-                </p>
+                <div className="mt-3 flex flex-col items-center gap-3 rounded-lg border border-dashed border-line p-6 text-center">
+                  <LogoIcon className="h-10 w-10 text-gold-500 opacity-40" />
+                  <p className="text-sm text-muted">
+                    Todavía no agregaste equipos. Vuelve a los kits o al
+                    catálogo técnico y agrega lo que te interese.
+                  </p>
+                </div>
               ) : (
                 <ul className="mt-3 space-y-3">
                   {items.map((item) => {

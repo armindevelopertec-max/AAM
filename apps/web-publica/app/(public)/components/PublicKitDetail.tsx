@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { formatMoney, getKitImageUrl, getProductImageUrl, type Kit, type KitItem } from "../../lib/api";
 import { useQuoteCart } from "./QuoteCartProvider";
+import { LogoIcon } from "../../components/BrandLogo";
 
 interface PublicKitDetailProps {
   kit: Kit;
@@ -55,8 +56,8 @@ export default function PublicKitDetail({ kit, itemImages }: PublicKitDetailProp
               />
             </div>
           ) : (
-            <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center">
-              <span className="text-6xl">📦</span>
+            <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-2xl bg-surface">
+              <LogoIcon className="h-20 w-20 text-gold-500 opacity-40" />
             </div>
           )}
         </div>
@@ -113,8 +114,8 @@ export default function PublicKitDetail({ kit, itemImages }: PublicKitDetailProp
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center text-neutral-400 dark:text-neutral-500">
-                      📦
+                    <div className="flex h-full w-full items-center justify-center">
+                      <LogoIcon className="h-12 w-12 text-muted opacity-40" />
                     </div>
                   )}
                 </div>
