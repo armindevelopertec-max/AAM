@@ -136,7 +136,7 @@ export default function ProductCatalog({
                     onAdd(product);
                   }
                 }}
-                className={`flex flex-col overflow-hidden border transition max-sm:cursor-pointer max-sm:active:scale-[0.98] ${
+                className={`flex min-w-0 flex-col overflow-hidden border transition max-sm:cursor-pointer max-sm:active:scale-[0.98] ${
                   available <= 0
                     ? "border-neutral-200 opacity-50 dark:border-neutral-800"
                     : "border-neutral-200 hover:border-blue-400 dark:border-neutral-800 dark:hover:border-blue-600"
@@ -152,14 +152,14 @@ export default function ProductCatalog({
                 ) : (
                   <div className="aspect-square w-full bg-neutral-100 dark:bg-neutral-800" />
                 )}
-                <div className="flex flex-1 flex-col gap-1 p-2 sm:p-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-1 p-2 sm:p-3">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">
                     {product.categoria || "General"}
                   </span>
-                  <p className="line-clamp-2 text-[13px] font-medium leading-tight">
+                  <p className="line-clamp-2 break-words text-[13px] font-medium leading-tight">
                     {product.nombre}
                   </p>
-                  <p className="font-mono text-[11px] text-neutral-400">{product.sku}</p>
+                  <p className="truncate font-mono text-[11px] text-neutral-400">{product.sku}</p>
                   {inCartQtyVal > 0 && (
                     <span className="self-start rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-900 dark:text-blue-300">
                       En carrito: {inCartQtyVal}

@@ -963,7 +963,7 @@ export default function CartDock() {
                   const file = e.target.files?.[0];
                   if (file) handleKitCoverFile(file);
                 }}
-                className="w-full text-xs text-neutral-500 file:mr-2 file:rounded-md file:border-0 file:bg-blue-500 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white dark:text-neutral-400"
+                className="block w-full min-w-0 max-w-full text-xs text-neutral-500 file:mr-2 file:rounded-md file:border-0 file:bg-blue-500 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white dark:text-neutral-400"
               />
               {kitCoverPreview ? (
                 <img

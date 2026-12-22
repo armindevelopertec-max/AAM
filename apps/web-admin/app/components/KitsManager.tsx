@@ -306,19 +306,19 @@ export default function KitsManager() {
                     📦
                   </div>
                 )}
-                <div className="flex flex-1 flex-col gap-1.5 p-4">
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-base font-bold leading-tight">
+                    <h3 className="min-w-0 break-words text-base font-bold leading-tight">
                       {item.name}
                     </h3>
                     {item.priceOverride != null && item.priceOverride > 0 && (
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-900 dark:text-amber-300">
+                      <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-900 dark:text-amber-300">
                         Precio fijo
                       </span>
                     )}
                   </div>
                   {item.description && (
-                    <p className="line-clamp-2 text-xs text-neutral-500 dark:text-neutral-400">
+                    <p className="line-clamp-2 break-words text-xs text-neutral-500 dark:text-neutral-400">
                       {item.description}
                     </p>
                   )}
@@ -361,19 +361,19 @@ export default function KitsManager() {
                     </div>
                   </div>
                   <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-2">
-                    <span className="text-base font-bold text-gold-700 dark:text-gold-400">
+                    <span className="min-w-0 break-words text-base font-bold text-gold-700 dark:text-gold-400">
                       {formatMoney(kitTotal(item), item.items[0]?.moneda ?? "BOB")}
                     </span>
-                    <div className="flex gap-2">
+                    <div className="flex w-full gap-2 min-[360px]:w-auto">
                       <button
                         onClick={() => void startEdit(item)}
-                        className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-bold transition hover:border-blue-500 hover:text-blue-500 dark:border-neutral-700"
+                        className="flex-1 rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-bold transition hover:border-blue-500 hover:text-blue-500 min-[360px]:flex-none dark:border-neutral-700"
                       >
                         Editar
                       </button>
                       <button
                         onClick={() => void removeKit(item)}
-                        className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-500 transition hover:border-red-500 dark:border-red-900"
+                        className="flex-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-500 transition hover:border-red-500 min-[360px]:flex-none dark:border-red-900"
                       >
                         Eliminar
                       </button>

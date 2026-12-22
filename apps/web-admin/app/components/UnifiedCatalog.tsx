@@ -67,7 +67,7 @@ export default function UnifiedCatalog() {
         accent={meta.accent}
       >
         <div
-          className="flex rounded-full border border-neutral-300 bg-white p-1 dark:border-neutral-700 dark:bg-neutral-900"
+          className="flex w-full rounded-full border border-neutral-300 bg-white p-1 sm:w-auto dark:border-neutral-700 dark:bg-neutral-900"
           role="tablist"
           aria-label="Tipo de documento"
         >
@@ -80,7 +80,7 @@ export default function UnifiedCatalog() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => selectMode(kind)}
-                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
+                className={`flex-1 rounded-full px-3 py-1.5 text-center text-sm font-semibold transition sm:flex-none sm:px-3.5 ${
                   active
                     ? m.activeClass
                     : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
